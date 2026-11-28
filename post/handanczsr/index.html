@@ -229,23 +229,59 @@
     <nav class="drawer-list" aria-label="导航">
       
         
+        
         <a href="/"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>首页</span></a>
+        
+        
         
         <a href="/post"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>博客</span></a>
         
+        
+        
         <a href="/memos"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>闪念</span></a>
+        
+        
         
         <a href="/archives"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>归档</span></a>
         
+        
+        
         <a href="/tags"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>标签</span></a>
+        
+        
         
         <a href="/links"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>友链</span></a>
         
-        <a href="/post/about"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>关于</span></a>
         
-        <a href="/post/bigthings"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>博客日志</span></a>
         
-        <a href="/post/feedback"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>一起来找茬</span></a>
+        
+        <button type="button" class="drawer-group" aria-expanded="false">
+          <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>关于</span>
+          <svg class="ic ic-s drawer-caret" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="drawer-sub">
+          <div>
+            
+            <a class="drawer-lead" href="/post/about/">
+              <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>关于</span>
+            </a>
+            
+            
+            <a href="/post/bigthings">
+              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>博客日志</span>
+            </a>
+            
+            <a href="/post/feedback">
+              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>一起来找茬</span>
+            </a>
+            
+            <a href="/tool">
+              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>小工具</span>
+            </a>
+            
+          </div>
+        </div>
+        
         
       
     </nav>
@@ -302,11 +338,14 @@
       <div class="menus_items">
         
           
+          
           <div class="menus_item">
             <a class="nav-link" href="/" data-tip="首页">
               <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>首页</span>
             </a>
           </div>
+          
+          
           
           <div class="menus_item">
             <a class="nav-link" href="/post" data-tip="博客">
@@ -314,11 +353,15 @@
             </a>
           </div>
           
+          
+          
           <div class="menus_item">
             <a class="nav-link" href="/memos" data-tip="闪念">
               <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>闪念</span>
             </a>
           </div>
+          
+          
           
           <div class="menus_item">
             <a class="nav-link" href="/archives" data-tip="归档">
@@ -326,11 +369,15 @@
             </a>
           </div>
           
+          
+          
           <div class="menus_item">
             <a class="nav-link" href="/tags" data-tip="标签">
               <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>标签</span>
             </a>
           </div>
+          
+          
           
           <div class="menus_item">
             <a class="nav-link" href="/links" data-tip="友链">
@@ -338,23 +385,38 @@
             </a>
           </div>
           
-          <div class="menus_item">
-            <a class="nav-link" href="/post/about" data-tip="关于">
-              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>关于</span>
-            </a>
+          
+          
+          
+          <div class="menus_item nav-drop">
+            <button type="button" class="nav-link" aria-expanded="false" aria-haspopup="true">
+              <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>关于</span>
+              <svg class="ic ic-s" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <div class="nav-drop-panel">
+              
+              <a class="nav-drop-lead" href="/post/about/">
+                <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>关于</span>
+                <svg class="ic ic-s nav-drop-go" aria-hidden="true"><use href="#i-right"/></svg>
+              </a>
+              <div class="nav-drop-sep" aria-hidden="true"></div>
+              
+              
+              <a href="/post/bigthings">
+                <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>博客日志</span>
+              </a>
+              
+              <a href="/post/feedback">
+                <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>一起来找茬</span>
+              </a>
+              
+              <a href="/tool">
+                <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>小工具</span>
+              </a>
+              
+            </div>
           </div>
           
-          <div class="menus_item">
-            <a class="nav-link" href="/post/bigthings" data-tip="博客日志">
-              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>博客日志</span>
-            </a>
-          </div>
-          
-          <div class="menus_item">
-            <a class="nav-link" href="/post/feedback" data-tip="一起来找茬">
-              <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>一起来找茬</span>
-            </a>
-          </div>
           
         
       </div>
@@ -552,7 +614,7 @@
     }
     if (window.twikoo) { initTwikoo(); return; }
     var script = document.createElement('script');
-    script.src = 'https://cdn.jsdmirror.com/npm/twikoo@1/dist/twikoo.all.min.js';
+    script.src = 'https://cdn.jsdmirror.com/npm/twikoo@2.0.18/dist/twikoo.all.min.js';
     script.async = true;
     script.onload = initTwikoo;
     document.body.appendChild(script);
@@ -1526,10 +1588,19 @@ siteTime();
 
   function applyNavIcons() {
     var table = ruleTable(CFG.navMenuIcons);
-    $$('.menus_items a, .nav-menu a, .nav-drop-panel a, .drawer-list a').forEach(function (a) {
+    $$('.menus_items a, .nav-menu a, .nav-drop > .nav-link, .nav-drop-panel a, .drawer-list a, .drawer-group').forEach(function (a) {
       var svg = a.querySelector('svg.ic');
-      var label = a.querySelector('span') ? a.querySelector('span').textContent : a.textContent;
-      var id = lookup(table, a.getAttribute('href'), label) || defaultNavIcon(a.getAttribute('href'));
+      var labelEl = a.querySelector('span');
+      var label = labelEl ? labelEl.textContent : a.textContent;
+      var href = a.getAttribute('href');
+      /* 分组触发器是 <button>，没有 href：猜不出语义就保留模板给的文件夹图标，
+         只有用户明确配了匹配规则（按名字命中）时才换。 */
+      var isDropBtn = !!(a.parentNode && a.parentNode.classList && a.parentNode.classList.contains('nav-drop'));
+      var id = lookup(table, href, label);
+      if (!id) {
+        if (isDropBtn) { return; }
+        id = defaultNavIcon(href);
+      }
       if (!id) { return; }
       if (!svg) {
         svg = document.createElementNS(NS, 'svg');
@@ -1546,7 +1617,38 @@ siteTime();
   }
   applyNavIcons();
 
-  /* ---------- 移动抽屉开合（.is-open；滚动锁走 html.no-scroll） ---------- */
+  /* ---------- 滚动锁（抽屉 / 外链提示 / 搜索 / 图片查看器共用） ----------
+     加 overflow:hidden 会让滚动条消失、内容区瞬间变宽 12–17px，整页横跳一下。
+     所以锁之前先量一次滚动条宽度，把这段宽度补成 body 的右内边距：
+     版心位置与内容宽度一个像素都不变，同时视口回到全宽（遮罩才能铺满整屏）。
+     刻意不用 CSS 的 scrollbar-gutter:stable 常驻槽 —— 那条槽 fixed 浮层盖不进去，
+     弹窗打开后右边缘会留一条没被压暗的亮边，比抖更难看（实测过）。
+     lockDepth 计数：叠层时内层先关不能把外层一起解锁。
+     不要在别处直接写 root.classList.add('no-scroll')，绕过这里就没有补偿了。 */
+  var lockDepth = 0, savedPad = null;
+  function setScrollLock(on) {
+    if (on) {
+      if (lockDepth === 0) {
+        var sbw = window.innerWidth - root.clientWidth;
+        if (sbw > 0) {
+          savedPad = body.style.paddingRight || '';
+          body.style.paddingRight = sbw + 'px';
+        }
+        root.classList.add('no-scroll');
+        body.style.overflow = 'hidden';
+      }
+      lockDepth++;
+      return;
+    }
+    if (lockDepth === 0) { return; }
+    lockDepth--;
+    if (lockDepth > 0) { return; }
+    root.classList.remove('no-scroll');
+    body.style.overflow = '';
+    if (savedPad !== null) { body.style.paddingRight = savedPad; savedPad = null; }
+  }
+
+  /* ---------- 移动抽屉开合（.is-open；滚动锁走 setScrollLock） ---------- */
   function drawerEl() {
     return document.getElementById('mobile-sidebar')
         || document.querySelector('[data-drawer]')
@@ -1557,15 +1659,13 @@ siteTime();
     if (!d) { return; }
     d.classList.add('is-open');
     d.removeAttribute('hidden');
-    root.classList.add('no-scroll');
-    body.style.overflow = 'hidden';
+    setScrollLock(true);
   }
   function closeMobile() {
     var d = drawerEl();
     if (!d) { return; }
     d.classList.remove('is-open');
-    root.classList.remove('no-scroll');
-    body.style.overflow = '';
+    setScrollLock(false);
   }
   $$('[data-action="toggle-mobile-menu"]').forEach(function (b) { b.addEventListener('click', openMobile); });
   $$('[data-action="close-mobile-menu"]').forEach(function (b) { b.addEventListener('click', closeMobile); });
@@ -1573,6 +1673,74 @@ siteTime();
   if (drawer) {
     $$('.scrim', drawer).forEach(function (s) { s.addEventListener('click', closeMobile); });
   }
+
+  /* ---------- 二级菜单（站点菜单的 children）----------
+     顶栏：结构由模板直接渲染（.nav-drop > button + .nav-drop-panel），
+       悬停展开交给 CSS，这里只补「点击开合 / 点空白收起 / Esc 收起」。
+     抽屉：.drawer-group 切换 aria-expanded，展开高度由 CSS 的 grid-rows 过渡完成。
+     两处都用 document 级事件委托 —— main.js 用 navMenuJson 重建菜单后不必重新绑。 */
+  function dropBtnOf(drop) { return drop.querySelector('.nav-link'); }
+
+  function paintDrop(drop, open) {
+    drop.classList.toggle('is-open', open);
+    drop.classList.toggle('is-closed', !open);
+    var btn = dropBtnOf(drop);
+    if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  }
+
+  function closeDrops(except) {
+    $$('#menus .nav-drop').forEach(function (d) {
+      if (d !== except) { paintDrop(d, false); }
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) { return; }
+    var btn = t.closest('#menus .nav-drop > .nav-link');
+    if (btn) {
+      var drop = btn.parentNode;
+      /* hover 展开时 is-open 还是 false：第一次点等于「钉住」，第二次点才收起 */
+      var open = !drop.classList.contains('is-open');
+      closeDrops(drop);
+      paintDrop(drop, open);
+      return;
+    }
+    if (!t.closest('.nav-drop-panel')) { closeDrops(null); }
+
+    var group = t.closest('.drawer-list .drawer-group');
+    if (group) {
+      group.setAttribute('aria-expanded', group.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+    }
+  });
+
+  /* 鼠标离开后清掉「手动关闭」标记：is-closed 是压 hover 用的，
+     留着它下次悬停就再也展不开了（点击关闭 → 移开 → 再悬停无反应的经典坑）。 */
+  function initNavDrops() {
+    $$('#menus .nav-drop').forEach(function (d) {
+      if (d.getAttribute('data-drop-bound') === '1') { return; }
+      d.setAttribute('data-drop-bound', '1');
+      d.addEventListener('mouseleave', function () {
+        /* 注意这里是「清标记」而不是「再关一次」：写成 paintDrop(d,false) 会把 is-closed
+           又按回去，结果就是点关闭/按 Esc 之后移开再悬停永远打不开（实测踩过）。 */
+        if (d.classList.contains('is-open')) { return; }
+        d.classList.remove('is-closed');
+        var b = dropBtnOf(d);
+        if (b) { b.setAttribute('aria-expanded', 'false'); }
+      });
+    });
+  }
+  initNavDrops();
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') { return; }
+    var open = $('#menus .nav-drop.is-open');
+    closeDrops(null);
+    if (open) {
+      var b = dropBtnOf(open);
+      if (b) { b.focus(); }
+    }
+  });
 
   /* ---------- 外链风险提示（站内 / 白名单直接放行） ---------- */
   function initLinkOut() {
@@ -1627,7 +1795,7 @@ siteTime();
       if (!modal) { build(); }
       $('.domain', modal).textContent = href;
       modal.classList.add('is-open');
-      root.classList.add('no-scroll');
+      setScrollLock(true);
       last = document.activeElement;
       var first = $('[data-link-out="cancel"]', modal);
       if (first) { first.focus(); }
@@ -1635,7 +1803,7 @@ siteTime();
     function shut() {
       if (!modal) { return; }
       modal.classList.remove('is-open');
-      root.classList.remove('no-scroll');
+      setScrollLock(false);
       url = null;
       if (last && typeof last.focus === 'function') { try { last.focus(); } catch (e) {} }
       last = null;
@@ -1656,12 +1824,14 @@ siteTime();
   }
   initLinkOut();
 
-  /* ---------- 暴露给 main.js（菜单重建后重跑图标匹配 / 搜索 Esc 关抽屉） ---------- */
+  /* ---------- 暴露给 main.js（菜单重建后重跑图标匹配 / 重新绑定分组悬停） ---------- */
   window.CLAUDE_CRITICAL = {
     resolveIcon: resolveIcon,
     applyNavIcons: applyNavIcons,
+    initNavDrops: initNavDrops,
     openMobile: openMobile,
-    closeMobile: closeMobile
+    closeMobile: closeMobile,
+    setScrollLock: setScrollLock
   };
 })();
 </script>

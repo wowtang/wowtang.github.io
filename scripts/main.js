@@ -27,7 +27,11 @@
   function icon(id, cls) {
     return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
   }
+  /* 滚动锁统一交给 critical-inline 的实现（锁前补 body 右内边距，防止滚动条消失时整页横跳，
+     带叠层计数），这里只保留同名壳子，避免搜索浮层/图片查看器与抽屉各锁一套、互相解锁。 */
   function lockScroll(on) {
+    var c = window.CLAUDE_CRITICAL;
+    if (c && typeof c.setScrollLock === 'function') { c.setScrollLock(on); return; }
     if (on) { root.classList.add('no-scroll'); body.style.overflow = 'hidden'; }
     else { root.classList.remove('no-scroll'); body.style.overflow = ''; }
   }
@@ -213,22 +217,8 @@
           a.innerHTML = linkHtml(c);
           panel.appendChild(a);
         });
-        btn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          var open = !panel.classList.contains('is-open');
-          panel.classList.toggle('is-open', open);
-          panel.classList.toggle('is-closed', !open);
-          wrap.classList.toggle('is-open', open);
-          wrap.classList.toggle('is-closed', !open);
-          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-        /* 鼠标离开这一组后清掉「手动关闭」标记，下次悬停照常展开 */
-        wrap.addEventListener('mouseleave', function () {
-          if (!panel.classList.contains('is-open')) {
-            panel.classList.remove('is-closed');
-            wrap.classList.remove('is-closed');
-          }
-        });
+        /* 开合交互统一由 critical-inline 的 document 级委托处理（那里首帧就已可用）：
+           这里再绑一遍会与委托各翻一次 aria-expanded，净效果等于点了没反应。 */
         wrap.appendChild(btn);
         wrap.appendChild(panel);
       } else {
@@ -242,14 +232,7 @@
       holder.appendChild(wrap);
     });
 
-    document.addEventListener('click', function () {
-      $$('.nav-drop-panel.is-open').forEach(function (p) {
-        p.classList.remove('is-open');
-        p.classList.add('is-closed');
-        if (p.parentNode) { p.parentNode.classList.add('is-closed'); p.parentNode.classList.remove('is-open'); }
-        if (p.previousElementSibling) { p.previousElementSibling.setAttribute('aria-expanded', 'false'); }
-      });
-    });
+    /* 「点空白收起 / Esc 收起」也已在 critical-inline 里挂好，这里不再重复监听。 */
 
     /* 抽屉里的菜单也要跟着这份配置走：模板里那份是站点扁平 menus，
        配了分组后如果不同步，手机上就只剩一层——展开/闭合在移动端等于不存在。 */
@@ -276,10 +259,7 @@
             inner.appendChild(ca);
           });
           sub.appendChild(inner);
-          g.addEventListener('click', function () {
-            var open = g.getAttribute('aria-expanded') === 'true';
-            g.setAttribute('aria-expanded', open ? 'false' : 'true');
-          });
+          /* 展开/收起由 critical-inline 的委托处理（与站点菜单那条同一套代码） */
           list.appendChild(g);
           list.appendChild(sub);
         } else {
@@ -292,6 +272,8 @@
       });
     }
 
+    /* 重建后的元素是新的：图标匹配与分组悬停都要重新跑一遍 */
+    if (CRITICAL.initNavDrops) { CRITICAL.initNavDrops(); }
     if (CRITICAL.applyNavIcons) { CRITICAL.applyNavIcons(); }
   })();
 

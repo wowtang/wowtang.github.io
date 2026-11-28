@@ -5,95 +5,184 @@
   <title>Sunrise's blog · 评论管理后台</title>
   <link rel="stylesheet" href="https://cdn.jsdmirror.com/npm/@fortawesome/fontawesome-free@6/css/all.min.css">
   <style>
-    /* ==================== 主题变量 ==================== */
+    /* =====================================================================
+       Claude 设计令牌 · Design Tokens
+       单一来源：色彩 / 字体 / 间距 / 圆角 / 阴影 / 动效 只在此处定义。
+       组件层一律引用变量，禁止裸色值（唯一例外：透明遮罩与纯黑阴影的 alpha）。
+       ===================================================================== */
     :root {
-      /* Linear 体系 · 浅色态（自建：规范 Known Gaps 明确 Light mode is not documented） */
-      --primary: #5e6ad2;
-      --primary-focus: #5e69d1;
-      --primary-hover: #4f5bc4;
+      /* ── 品牌色：Claude 珊瑚陶土 ── */
+      --coral: #d97757;                       /* 装饰性强调：图标、指示条 */
+      --coral-soft: rgba(217, 119, 87, 0.12);
+      --primary: #b9512c;                     /* 可交互主色（白字对比 4.83:1） */
+      --primary-hover: #a34626;
+      --primary-focus: #c15b34;
+      --primary-strong: #9e4423;              /* 文本场景深一档 */
       --on-primary: #ffffff;
-      --accent-soft: rgba(94, 106, 210, 0.12);
-      --ink: #000000;
-      --ink-muted: #4a4f5c;
-      --ink-subtle: #626976;
-      --ink-tertiary: #9ca3af;
-      --canvas: #ffffff;
-      --surface-1: #f5f6f6;
-      --surface-2: #f6f7f7;
-      --surface-3: #eeeeef;
-      --hairline: #e6e6e8;
-      --hairline-strong: #dcdce0;
-      --hairline-tertiary: #c9c9cf;
-      --nav-active-text: #565fc4;
-      --primary-strong: #565fc4;
+      --accent-soft: rgba(185, 81, 44, 0.09);
+
+      /* ── 墨色文字 ── */
+      --ink: #1a1915;                         /* 15.4:1 on paper */
+      --ink-muted: #57544c;                   /* 7.2:1 */
+      --ink-subtle: #6f6b61;                  /* 5.2:1 */
+      --ink-tertiary: #7e796d;                /* 4.6:1 */
+      --text-muted: #6f6b61;
+
+      /* ── 纸面与表面 ── */
+      --canvas: #f6f4ec;                      /* 页面底：Claude 米白纸 */
+      --card: #ffffff;                        /* 卡片面 */
+      --surface-1: #efece2;                   /* 凹陷面：侧栏、面板 */
+      --surface-2: #e7e3d5;                   /* 悬浮面：chip、hover */
+      --surface-3: #ded9c8;                   /* 轨道/开关底 */
+
+      /* ── 发丝线 ── */
+      --hairline: #e2ddcd;
+      --hairline-strong: #d3ccb7;
+      --hairline-tertiary: #bcb49c;
+
+      /* ── 表单控件 ── */
       --input-bg: #ffffff;
-      --input-border: #d5d5da;
-      --radius-md: 8px;
-      --nav-active-bg: rgba(94, 106, 210, 0.12);
-      --nav-hover-bg: rgba(0, 0, 0, 0.04);
-      --success: #1a7f37;
-      --success-strong: #1a7f37;
-      --warning: #8f620c;
-      --danger: #c62a2a;
-      --radius-xs: 4px;
-      --radius-sm: 6px;
-      --radius: 12px;
-      --sidebar-width: 248px;
-      --topbar-height: 56px;
-      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    [data-theme="dark"] {
-      --primary: #5e6ad2;
-      --primary-focus: #5e69d1;
-      --primary-hover: #828fff;
-      --on-primary: #ffffff;
-      --accent-soft: rgba(94, 106, 210, 0.16);
-      --ink: #f7f8f8;
-      --ink-muted: #d0d6e0;
-      --ink-subtle: #8a8f98;
-      --ink-tertiary: #62666d;
-      --canvas: #010102;
-      --surface-1: #0f1011;
-      --surface-2: #141516;
-      --surface-3: #18191a;
-      --hairline: #23252a;
-      --hairline-strong: #34343a;
-      --hairline-tertiary: #3e3e44;
-      --nav-active-text: #828fff;
-      --primary-strong: #828fff;
-      --input-bg: #0f1011;
-      --input-border: #34343a;
-      --radius-md: 8px;
-      --nav-active-bg: rgba(94, 106, 210, 0.16);
-      --nav-hover-bg: rgba(255, 255, 255, 0.04);
-      --success: #27a644;
-      --success-strong: #1a7f37;
-      --warning: #e8a838;
-      --danger: #f87171;
+      --input-border: #ddd8c8;
+
+      /* ── 导航状态 ── */
+      --nav-active-bg: rgba(185, 81, 44, 0.08);
+      --nav-active-text: #9e4423;
+      --nav-hover-bg: rgba(26, 25, 21, 0.045);
+
+      /* ── 语义色（低饱和，与纸面同温） ── */
+      --success: #4a7a57;
+      --success-strong: #3e6a4a;
+      --warning: #8a6a2a;
+      --danger: #a8433a;
+
+      /* ── 字体 ── */
+      --font-sans: "Styrene B", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+                   "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      --font-serif: "Tiempos Text", "Copernicus", Georgia, "Songti SC", "Noto Serif SC",
+                    "Source Han Serif SC", "SimSun", serif;
+      --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+
+      /* ── 间距节奏（4px 基准） ── */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-7: 32px;
+      --space-8: 40px;
+
+      /* ── 圆角（Claude 偏柔和） ── */
+      --radius-xs: 6px;
+      --radius-sm: 8px;
+      --radius-md: 10px;
+      --radius: 14px;
+      --radius-lg: 18px;
+      --radius-full: 999px;
+
+      /* ── 阴影（暖调、极克制） ── */
+      --shadow-xs: 0 1px 2px rgba(28, 25, 20, 0.04);
+      --shadow-sm: 0 1px 3px rgba(28, 25, 20, 0.06), 0 1px 2px rgba(28, 25, 20, 0.04);
+      --shadow-md: 0 4px 14px rgba(28, 25, 20, 0.07), 0 1px 3px rgba(28, 25, 20, 0.05);
+      --shadow-lg: 0 16px 40px rgba(28, 25, 20, 0.12), 0 4px 12px rgba(28, 25, 20, 0.06);
+      --focus-ring: 0 0 0 3px rgba(217, 119, 87, 0.22);
+
+      /* ── 骨架尺寸与动效 ── */
+      --sidebar-width: 252px;
+      --topbar-height: 58px;
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --dur-fast: 0.14s;
+      --dur: 0.22s;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* ==================== 重置 ==================== */
+    /* ── Claude 深色：暖炭灰，不用冷蓝黑 ── */
+    [data-theme="dark"] {
+      --coral: #e08a6a;
+      --coral-soft: rgba(224, 138, 106, 0.16);
+      --primary: #e08a6a;
+      --primary-hover: #eba083;
+      --primary-focus: #e08a6a;
+      --primary-strong: #eba083;
+      --on-primary: #21201d;
+      --accent-soft: rgba(224, 138, 106, 0.14);
+
+      --ink: #f5f4ee;
+      --ink-muted: #cac7bd;
+      --ink-subtle: #a6a29a;
+      --ink-tertiary: #8d897f;
+      --text-muted: #a6a29a;
+
+      --canvas: #262624;
+      --card: #30302e;
+      --surface-1: #30302e;
+      --surface-2: #3a3a37;
+      --surface-3: #45443f;
+
+      --hairline: #3e3e3a;
+      --hairline-strong: #4e4d47;
+      --hairline-tertiary: #5c5a53;
+
+      --input-bg: #2b2b29;
+      --input-border: #4e4d47;
+
+      --nav-active-bg: rgba(224, 138, 106, 0.14);
+      --nav-active-text: #eba083;
+      --nav-hover-bg: rgba(245, 244, 238, 0.05);
+
+      --success: #8fbd9b;
+      --success-strong: #7fae8b;
+      --warning: #dcc07d;
+      --danger: #e79a90;
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+      --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.28);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.34);
+      --focus-ring: 0 0 0 3px rgba(224, 138, 106, 0.26);
+    }
+
+    /* =====================================================================
+       基础层：重置 + 排版
+       ===================================================================== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Lato, Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: var(--font-sans);
+      font-size: 14px;
       background: var(--canvas);
       color: var(--ink);
       line-height: 1.6;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
     a { text-decoration: none; color: inherit; }
-    ::selection { background: var(--accent-soft); }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::selection { background: var(--coral-soft); color: var(--ink); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.28); border-radius: 8px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.45); }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
+      border-radius: var(--radius-full);
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--ink) 28%, transparent);
+      background-clip: content-box;
+    }
+    /* 统一键盘焦点：珊瑚描边，不使用浏览器默认蓝 */
+    :focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 
-    /* ==================== 整体布局 ==================== */
+    /* =====================================================================
+       布局骨架
+       ===================================================================== */
     .app-layout { display: flex; height: 100vh; width: 100%; overflow: hidden; }
 
-    /* ==================== 侧边栏 ==================== */
+    /* =====================================================================
+       侧边栏
+       ===================================================================== */
     .sidebar {
       width: var(--sidebar-width);
       flex-shrink: 0;
@@ -105,44 +194,54 @@
       transition: transform var(--transition);
       border-right: 1px solid var(--hairline);
     }
-    
+
     .sidebar-brand {
       height: var(--topbar-height);
-      display: flex; align-items: center; gap: 12px;
-      padding: 0 20px; border-bottom: 1px solid var(--hairline); flex-shrink: 0;
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: 0 var(--space-5); border-bottom: 1px solid var(--hairline); flex-shrink: 0;
     }
     .brand-logo {
-      width: 36px; height: 36px; border-radius: 8px;
-      background: var(--primary);
-      display: grid; place-items: center; color: #fff; font-size: 16px;
-       flex-shrink: 0;
+      width: 34px; height: 34px; border-radius: var(--radius-sm);
+      background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center; font-size: 15px;
+      flex-shrink: 0; box-shadow: var(--shadow-xs);
     }
-    .brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-    .brand-text .title { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
-    .brand-text .subtitle { font-size: 11px; color: var(--ink-subtle); white-space: nowrap; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+    .brand-text .title {
+      font-family: var(--font-serif);
+      font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .brand-text .subtitle {
+      font-size: 11px; color: var(--ink-subtle); white-space: nowrap; letter-spacing: 0.02em;
+    }
 
-    .sidebar-nav { flex: 1; overflow-y: auto; padding: 16px 12px; }
-    .nav-group { margin-bottom: 20px; }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-3); }
+    .nav-group { margin-bottom: var(--space-6); }
+    .nav-group:last-child { margin-bottom: 0; }
     .nav-group-label {
-      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: var(--ink-subtle); padding: 0 12px 8px;
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--ink-tertiary);
+      padding: 0 var(--space-3) var(--space-2);
     }
     .nav-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 10px 12px; border-radius: var(--radius-sm);
-      color: var(--ink-muted); font-size: 14px; font-weight: 500;
-      cursor: pointer; transition: all 0.18s ease; margin-bottom: 3px;
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: 9px var(--space-3); border-radius: var(--radius-sm);
+      color: var(--ink-muted); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; transition: background var(--dur-fast) var(--ease),
+                                  color var(--dur-fast) var(--ease);
+      margin-bottom: 2px;
       position: relative; user-select: none;
     }
-    .nav-item i { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+    .nav-item i { width: 18px; text-align: center; font-size: 13.5px; flex-shrink: 0; opacity: 0.9; }
     .nav-item:hover { background: var(--nav-hover-bg); color: var(--ink); }
     .nav-item.active {
       background: var(--nav-active-bg); color: var(--nav-active-text); font-weight: 600;
     }
     .nav-item.active::before {
       content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-      width: 3px; height: 18px; border-radius: 0 3px 3px 0;
-      background: var(--primary);
+      width: 2px; height: 16px; border-radius: var(--radius-full);
+      background: var(--coral);
     }
     /* 登录前禁用功能导航 */
     body:not(.logged-in) .nav-item[data-tab] {
@@ -151,32 +250,38 @@
     body:not(.logged-in) .nav-item[data-tab] .badge { display: none; }
     body:not(.logged-in) .nav-submenu { display: none !important; }
     .nav-item .badge {
-      margin-left: auto; background: var(--surface-2); color: var(--primary-hover);
-      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 16px;
+      margin-left: auto; background: var(--surface-2); color: var(--primary-strong);
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
+      padding: 2px 8px; border-radius: var(--radius-full);
+      border: 1px solid var(--hairline);
     }
 
     /* === 二级菜单 === */
     .nav-submenu {
-      max-height: 0; overflow: hidden; transition: max-height 0.25s ease;
-      margin-left: 18px;
+      max-height: 0; overflow: hidden;
+      transition: max-height var(--dur) var(--ease);
+      margin-left: var(--space-4);
+      padding-left: 0;
     }
     .nav-submenu.open { max-height: 320px; }
     .nav-sub-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 7px 12px; border-radius: var(--radius-sm);
-      color: var(--ink-subtle); font-size: 14px; font-weight: 500;
-      cursor: pointer; transition: all 0.18s ease; margin-bottom: 2px;
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: 7px var(--space-3); border-radius: var(--radius-sm);
+      color: var(--ink-subtle); font-size: 13px; font-weight: 450;
+      cursor: pointer; transition: background var(--dur-fast) var(--ease),
+                                  color var(--dur-fast) var(--ease);
+      margin-bottom: 2px;
       position: relative; user-select: none;
     }
-    .nav-sub-item i { width: 16px; text-align: center; font-size: 14px; flex-shrink: 0; }
+    .nav-sub-item i { width: 16px; text-align: center; font-size: 12.5px; flex-shrink: 0; opacity: 0.85; }
     .nav-sub-item:hover { background: var(--nav-hover-bg); color: var(--ink-muted); }
     .nav-sub-item.active {
       background: var(--nav-active-bg); color: var(--nav-active-text); font-weight: 600;
     }
     .nav-sub-item.active::before {
       content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-      width: 3px; height: 14px; border-radius: 0 3px 3px 0;
-      background: var(--primary);
+      width: 2px; height: 13px; border-radius: var(--radius-full);
+      background: var(--coral);
     }
     /* 登录前禁用二级菜单 */
     body:not(.logged-in) .nav-sub-item {
@@ -187,7 +292,9 @@
     /* 登录前隐藏登出按钮，登录后隐藏返回按钮（避免混淆） */
     body.logged-in .nav-item[data-action="home"] { display: none; }
 
-    /* ==================== 自定义登录表单 ==================== */
+    /* =====================================================================
+       自定义登录表单
+       ===================================================================== */
     /* 隐藏 Twikoo 原版登录表单 */
     #twikoo .tk-login { display: none !important; }
     /* 登录后隐藏自定义表单 */
@@ -198,10 +305,17 @@
       z-index: 1000;
       display: flex; align-items: center; justify-content: center;
       background: var(--canvas);
-      transition: opacity 0.5s ease, transform 0.5s ease;
+      transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+    }
+    /* 纸面中心的极淡暖光 —— 只做「卡片有光源」的暗示，
+       强度控制在肉眼几乎只感到纸面偏暖，不让整屏泛橘。 */
+    .custom-login::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(46% 38% at 50% 42%, rgba(217, 119, 87, 0.05), transparent 72%);
+      pointer-events: none;
     }
     body.login-transitioning .custom-login {
-      opacity: 0; transform: scale(0.96); pointer-events: none;
+      opacity: 0; transform: scale(0.98); pointer-events: none;
     }
     /* 未登录时：将所有 Twikoo 容器移至屏幕外，保持 DOM 功能但视觉不可见 */
     body:not(.logged-in) #tcomment,
@@ -239,14 +353,14 @@
     body.logged-in .tk-panel {
       opacity: 1 !important;
     }
-    body.logged-in #tcomment { animation: adminFadeIn 0.4s ease backwards; }
+    body.logged-in #tcomment { animation: adminFadeIn 0.4s var(--ease) backwards; }
     body.logged-in #tcomment { width: 100% !important; }
     @keyframes adminFadeIn {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* ==================== 登录过渡加载动画 ==================== */
+    /* === 登录过渡加载动画 === */
     .login-loader {
       display: none;
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -254,7 +368,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: var(--space-4);
       background: var(--canvas);
     }
     /* 加载动画内容延迟出现，等登录框淡出完成 */
@@ -268,141 +382,163 @@
     body.login-transitioning .login-loader { display: flex; }
     body.logged-in .login-loader { display: none !important; }
     .loader-icon {
-      width: 52px; height: 52px; border-radius: 12px;
-      background: var(--primary);
-      display: grid; place-items: center; color: #fff; font-size: 18px;
-      
+      width: 52px; height: 52px; border-radius: var(--radius);
+      background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center; font-size: 18px;
+      box-shadow: var(--shadow-md);
       animation: loaderIconPulse 1.6s ease-in-out infinite;
     }
     @keyframes loaderIconPulse {
       0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(0.92); opacity: 0.75; }
+      50% { transform: scale(0.94); opacity: 0.8; }
     }
     .loader-spinner {
-      width: 36px; height: 36px;
-      border: 3px solid var(--hairline);
-      border-top-color: var(--primary);
+      width: 32px; height: 32px;
+      border: 2px solid var(--hairline-strong);
+      border-top-color: var(--coral);
       border-radius: 50%;
       animation: loaderSpin 0.7s linear infinite;
     }
     @keyframes loaderSpin { to { transform: rotate(360deg); } }
     .loader-text {
-      font-size: 14px; color: var(--ink-subtle); letter-spacing: 0.02em;
+      font-size: 13px; color: var(--ink-subtle); letter-spacing: 0.02em;
     }
 
     .custom-login-card {
-      width: 100%; max-width: 400px;
-      padding: 40px 36px 32px;
-      background: var(--surface-1); border: 1px solid var(--hairline);
-      border-radius: var(--radius);
+      position: relative;
+      width: 100%; max-width: 408px;
+      padding: var(--space-8) var(--space-7) var(--space-7);
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
     }
     .custom-login-icon {
-      width: 56px; height: 56px; border-radius: 12px; margin: 0 auto 18px;
-      background: var(--primary);
-      display: grid; place-items: center; color: #fff; font-size: 24px;
-      
+      width: 52px; height: 52px; border-radius: var(--radius);
+      margin: 0 auto var(--space-4);
+      background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center; font-size: 22px;
+      box-shadow: var(--shadow-sm);
     }
     .custom-login-title {
-      font-size: 18px; font-weight: 700; text-align: center; color: var(--ink);
-      margin-bottom: 6px;
+      font-family: var(--font-serif);
+      font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+      text-align: center; color: var(--ink);
+      margin-bottom: var(--space-2);
     }
     .custom-login-subtitle {
-      font-size: 14px; text-align: center; color: var(--ink-subtle); margin-bottom: 22px;
+      font-size: 13px; text-align: center; color: var(--ink-subtle);
+      margin-bottom: var(--space-6);
     }
     .custom-login-error {
-      display: none; padding: 10px 14px; margin-bottom: 16px;
-      background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25);
-      border-radius: var(--radius-sm); color: var(--danger); font-size: 14px;
+      display: none; padding: 9px var(--space-3); margin-bottom: var(--space-4);
+      background: color-mix(in srgb, var(--danger) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+      border-radius: var(--radius-sm); color: var(--danger); font-size: 13px;
       text-align: center;
     }
     [data-theme="dark"] .custom-login-error {
-      background: rgba(239, 68, 68, 0.15); color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 16%, transparent);
+      color: var(--danger);
     }
     .custom-login-error.show { display: block; }
-    .custom-input-group { position: relative; margin-bottom: 16px; }
+    .custom-input-group { position: relative; margin-bottom: var(--space-3); }
     .custom-input-icon {
       position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      color: var(--ink-subtle); font-size: 14px; pointer-events: none; z-index: 1;
+      color: var(--ink-tertiary); font-size: 13px; pointer-events: none; z-index: 1;
     }
     .custom-input {
-      width: 100%; padding: 12px 14px 12px 42px;
-      border: 1px solid var(--hairline); border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.5); color: var(--ink);
-      font-size: 14px; transition: all 0.2s; outline: none;
+      width: 100%; padding: 11px 14px 11px 40px;
+      border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+      background: var(--input-bg); color: var(--ink);
+      font-family: inherit; font-size: 14px;
+      transition: border-color var(--dur-fast) var(--ease),
+                  box-shadow var(--dur-fast) var(--ease);
+      outline: none;
     }
-    .custom-input::placeholder { color: var(--ink-subtle); }
+    .custom-input::placeholder { color: var(--ink-tertiary); }
+    .custom-input:hover { border-color: var(--hairline-tertiary); }
     .custom-input:focus {
-      border-color: var(--primary); background: rgba(255, 255, 255, 0.8);
-      outline: 2px solid var(--primary-focus); outline-offset: 0;
+      border-color: var(--primary); background: var(--input-bg);
+      box-shadow: var(--focus-ring);
     }
-    [data-theme="dark"] .custom-input { background: rgba(255, 255, 255, 0.05); }
-    [data-theme="dark"] .custom-input:focus { background: rgba(255, 255, 255, 0.08); }
+    [data-theme="dark"] .custom-input { background: var(--input-bg); }
+    [data-theme="dark"] .custom-input:focus { background: var(--input-bg); }
     .custom-login-options {
-      display: flex; justify-content: center; gap: 24px; margin-bottom: 22px;
+      display: flex; justify-content: center; gap: var(--space-5); margin-bottom: var(--space-5);
     }
     .custom-checkbox {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 14px; color: var(--ink-muted); cursor: pointer; user-select: none;
-      transition: color 0.2s; position: relative;
+      display: inline-flex; align-items: center; gap: var(--space-2);
+      font-size: 13px; color: var(--ink-muted); cursor: pointer; user-select: none;
+      transition: color var(--dur-fast) var(--ease); position: relative;
     }
     .custom-checkbox:hover { color: var(--ink); }
     .custom-checkbox input {
       position: absolute; opacity: 0; width: 0; height: 0; margin: 0;
     }
     .custom-checkbox .checkmark {
-      width: 18px; height: 18px; border: 2px solid var(--hairline);
-      border-radius: 6px; background: var(--surface-1);
-      transition: all 0.2s; flex-shrink: 0; display: grid; place-items: center;
+      width: 17px; height: 17px; border: 1.5px solid var(--hairline-strong);
+      border-radius: var(--radius-xs); background: var(--input-bg);
+      transition: background var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease);
+      flex-shrink: 0; display: grid; place-items: center;
     }
-    .custom-checkbox:hover .checkmark { border-color: var(--primary); }
+    .custom-checkbox:hover .checkmark { border-color: var(--coral); }
     .custom-checkbox input:checked ~ .checkmark {
       background: var(--primary);
-      border-color: transparent;
-      
+      border-color: var(--primary);
     }
     .custom-checkbox .checkmark::after {
-      content: ""; width: 5px; height: 9px;
-      border: solid var(--on-primary); border-width: 0 2px 2px 0;
-      transform: rotate(45deg) scale(0); transition: transform 0.18s;
+      content: ""; width: 4px; height: 8px;
+      border: solid var(--on-primary); border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) scale(0); transition: transform 0.18s var(--ease);
       margin-top: -2px;
     }
     .custom-checkbox input:checked ~ .checkmark::after {
       transform: rotate(45deg) scale(1);
     }
-    [data-theme="dark"] .custom-checkbox .checkmark { background: var(--surface-1); }
+    [data-theme="dark"] .custom-checkbox .checkmark { background: var(--input-bg); }
     .custom-login-btn {
-      width: 100%; padding: 12px; border: none; border-radius: var(--radius-sm);
+      width: 100%; padding: 11px; border: none; border-radius: var(--radius-sm);
       background: var(--primary);
-      color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: all 0.2s;
+      color: var(--on-primary); font-family: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.01em;
+      transition: background var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease),
+                  box-shadow var(--dur-fast) var(--ease);
     }
     .custom-login-btn:hover {
-      background: var(--primary-focus);
+      background: var(--primary-hover);
+      box-shadow: var(--shadow-sm);
     }
-    .custom-login-btn:active { transform: translateY(0); }
-    .custom-login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+    .custom-login-btn:active { transform: translateY(1px); box-shadow: none; }
+    .custom-login-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
     #autoLoginHint {
-      text-align: center; font-size: 11px; color: var(--ink-subtle);
-      margin-top: 12px; opacity: 0.7;
+      text-align: center; font-size: 11px; color: var(--ink-tertiary);
+      margin-top: var(--space-3);
     }
 
-    .sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--hairline); flex-shrink: 0; }
+    .sidebar-footer { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--hairline); flex-shrink: 0; }
     .status-card {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; background: var(--surface-1);
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: 9px var(--space-3); background: var(--card);
       border: 1px solid var(--hairline); border-radius: var(--radius-sm);
     }
     .status-dot {
-      width: 9px; height: 9px; border-radius: 50%; background: #22c55e;
-       flex-shrink: 0; animation: pulse 2s infinite;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent);
+      animation: pulse 2.4s ease-in-out infinite;
     }
-    .status-dot.offline { background: #9ca3af;  animation: none; }
-    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.55;} }
-    .status-card .info { min-width: 0; line-height: 1.3; }
-    .status-card .info .s-label { font-size: 11px; color: var(--ink-subtle); }
-    .status-card .info .s-value { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .status-dot.offline { background: var(--ink-tertiary); box-shadow: none; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .status-card .info { min-width: 0; line-height: 1.35; }
+    .status-card .info .s-label { font-size: 10.5px; color: var(--ink-subtle); letter-spacing: 0.04em; }
+    .status-card .info .s-value { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 
-    /* ==================== 主区域 ==================== */
+    /* =====================================================================
+       主区域
+       ===================================================================== */
     .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
     .topbar {
@@ -410,49 +546,57 @@
       background: var(--canvas);
       border-bottom: 1px solid var(--hairline);
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 24px; gap: 16px; z-index: 30;
+      padding: 0 var(--space-6); gap: var(--space-4); z-index: 30;
     }
-    .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .topbar-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
     .menu-toggle {
-      display: none; width: 38px; height: 38px; border-radius: var(--radius-sm);
-      border: 1px solid var(--hairline); background: var(--surface-1); color: var(--ink);
-      cursor: pointer; font-size: 16px; align-items: center; justify-content: center;
+      display: none; width: 36px; height: 36px; border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline-strong); background: var(--card); color: var(--ink);
+      cursor: pointer; font-size: 15px; align-items: center; justify-content: center;
+      transition: background var(--dur-fast) var(--ease);
     }
-    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+    .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; min-width: 0; }
     .breadcrumb .crumb { color: var(--ink-subtle); white-space: nowrap; }
+    .breadcrumb .crumb.root { color: var(--ink-tertiary); display: inline-flex; }
     .breadcrumb .crumb.current { color: var(--ink); font-weight: 600; }
-    .breadcrumb .sep { color: var(--ink-subtle); font-size: 11px; }
+    .breadcrumb .sep { color: var(--hairline-tertiary); font-size: 9px; display: inline-flex; }
 
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .topbar-right { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
     .icon-btn {
-      width: 38px; height: 38px; border-radius: var(--radius-sm);
-      border: 1px solid var(--hairline); background: var(--surface-1); color: var(--ink-muted);
+      width: 36px; height: 36px; border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline-strong); background: var(--card); color: var(--ink-muted);
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 14px; transition: all 0.18s ease;
+      font-size: 13.5px;
+      transition: color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  background var(--dur-fast) var(--ease);
     }
-    .icon-btn:hover { color: var(--primary); border-color: var(--primary); background: var(--nav-hover-bg); }
+    .icon-btn:hover { color: var(--primary); border-color: var(--coral); background: var(--coral-soft); }
+    .icon-btn:active { transform: translateY(1px); }
     .topbar-user {
-      display: flex; align-items: center; gap: 9px;
-      padding: 5px 12px 5px 5px; border-radius: 9999px;
-      background: var(--surface-1); border: 1px solid var(--hairline);
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: 4px var(--space-3) 4px 4px; border-radius: var(--radius-full);
+      background: var(--card); border: 1px solid var(--hairline-strong);
     }
     .topbar-user .avatar {
-      width: 30px; height: 30px; border-radius: 50%;
-      background: var(--primary);
-      display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 700;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center; font-size: 13px; font-weight: 600;
     }
-    .topbar-user .uname { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .topbar-user .uname { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 
-    .content-scroll { flex: 1; overflow-y: auto; padding: 26px 28px; }
-    .content-inner { max-width: 1080px; margin: 0 auto; }
+    .content-scroll { flex: 1; overflow-y: auto; padding: var(--space-7) var(--space-7); }
+    .content-inner { max-width: 1060px; margin: 0 auto; }
 
-    .page-head { margin-bottom: 20px; }
+    .page-head { margin-bottom: var(--space-6); }
     .page-head h1 {
-      font-size: 24px; font-weight: 700; color: var(--ink);
-      display: flex; align-items: center; gap: 10px; margin-bottom: 5px;
+      font-family: var(--font-serif);
+      font-size: 25px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3;
+      color: var(--ink);
+      display: flex; align-items: center; gap: var(--space-3); margin-bottom: 6px;
     }
-    .page-head h1 i { color: var(--primary); font-size: 18px; }
-    .page-head p { font-size: 14px; color: var(--ink-muted); }
+    .page-head h1 i { color: var(--coral); font-size: 17px; }
+    .page-head p { font-size: 13px; color: var(--ink-muted); max-width: 60ch; }
 
     .workspace { min-height: 400px; }
     body:not(.logged-in) .workspace { min-height: 0; }
@@ -461,31 +605,41 @@
     /* === 配置中心概览页 === */
     .config-overview {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 14px;
+      gap: var(--space-3);
     }
     .config-card {
-      display: flex; align-items: center; gap: 14px;
-      padding: 18px 20px; background: var(--surface-1); border: 1px solid var(--hairline);
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: var(--space-4) var(--space-5);
+      background: var(--card);
+      border: 1px solid var(--hairline);
       border-radius: var(--radius);
-      cursor: pointer; transition: all 0.2s ease;
+      cursor: pointer;
+      transition: border-color var(--dur-fast) var(--ease),
+                  box-shadow var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
     }
     .config-card:hover {
-      border-color: var(--primary);
-      transform: translateY(-2px);
+      border-color: var(--hairline-tertiary);
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
     }
+    .config-card:active { transform: translateY(0); box-shadow: var(--shadow-xs); }
     .config-card-icon {
-      width: 42px; height: 42px; border-radius: 8px; flex-shrink: 0;
-      background: rgba(94, 106, 210, 0.12);
-      display: grid; place-items: center; color: var(--primary); font-size: 18px;
+      width: 40px; height: 40px; border-radius: var(--radius-sm); flex-shrink: 0;
+      background: var(--coral-soft);
+      display: grid; place-items: center; color: var(--primary); font-size: 16px;
     }
     [data-theme="dark"] .config-card-icon {
-      background: rgba(94, 106, 210, 0.16);
+      background: var(--coral-soft);
     }
     .config-card-body { flex: 1; min-width: 0; }
-    .config-card-title { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
-    .config-card-desc { font-size: 11px; color: var(--ink-subtle); }
-    .config-card-arrow { color: var(--ink-subtle); font-size: 14px; flex-shrink: 0; }
-    .config-card:hover .config-card-arrow { color: var(--primary); }
+    .config-card-title { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+    .config-card-desc { font-size: 11.5px; color: var(--ink-subtle); }
+    .config-card-arrow {
+      color: var(--hairline-tertiary); font-size: 12px; flex-shrink: 0;
+      transition: color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+    }
+    .config-card:hover .config-card-arrow { color: var(--coral); transform: translateX(2px); }
 
     /* === 单组配置视图：隐藏 Twikoo 分组标题与箭头 === */
     #twikoo.body-single-config .tk-admin-config-group > .tk-admin-config-group-title { display: none !important; }
@@ -497,12 +651,15 @@
     body.config-overview-mode #twikoo { display: none !important; }
 
     .sidebar-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4);
+      display: none; position: fixed; inset: 0;
+      background: rgba(26, 25, 21, 0.42);
       backdrop-filter: blur(2px); z-index: 39; opacity: 0; transition: opacity var(--transition);
     }
     .sidebar-overlay.show { display: block; opacity: 1; }
 
-    /* ==================== Twikoo: 隐藏评论区/页脚/自带标题与tab条 ==================== */
+    /* =====================================================================
+       Twikoo：隐藏评论区/页脚/自带标题与 tab 条
+       ===================================================================== */
     #twikoo .tk-comments { display: none !important; }
     /* 用侧边栏 + 顶栏替代 Twikoo 自带的标题和 tab 导航 */
     #twikoo .tk-panel-title { display: none !important; }
@@ -524,27 +681,33 @@
     }
     #twikoo .tk-admin-close { display: none !important; }
     #twikoo .tk-admin .el-loading-mask { display: none !important; }
-    #twikoo .tk-panel { padding: 0 !important; background: transparent !important; border: none !important; color: var(--ink) !important; }
+    #twikoo .tk-panel {
+      padding: 0 !important; background: transparent !important; border: none !important;
+      color: var(--ink) !important;
+    }
 
-    /* === 登录卡片美化 === */
+    /* === 登录卡片美化（Twikoo 原生，登录前已隐藏，保持同体系） === */
     #twikoo .tk-login {
-      max-width: 400px; margin: 0 auto; padding: 36px 34px 30px;
-      background: var(--surface-1); border: 1px solid var(--hairline);
-      border-radius: var(--radius); color: var(--ink);
+      max-width: 408px; margin: 0 auto; padding: var(--space-8) var(--space-7) var(--space-6);
+      background: var(--card); border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg); color: var(--ink);
+      box-shadow: var(--shadow-md);
     }
     /* 移除 Twikoo 登录组件可能的多余间距与空元素 */
     #twikoo .tk-login > * { margin-top: 0; }
     #twikoo .tk-login .tk-login-content { display: flex; flex-direction: column; gap: 0; }
     #twikoo .tk-login br { display: none; }
-    #twikoo .tk-login .el-form-item { margin-bottom: 16px; }
+    #twikoo .tk-login .el-form-item { margin-bottom: var(--space-4); }
     #twikoo .tk-login .el-form-item:last-child { margin-bottom: 0; }
     #twikoo .tk-login-title {
-      font-size: 18px; font-weight: 600; text-align: center; margin: 0 0 20px 0 !important; color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 19px; font-weight: 600; text-align: center;
+      margin: 0 0 var(--space-5) 0 !important; color: var(--ink);
     }
-    #twikoo .tk-login .tk-password { margin-bottom: 16px; }
+    #twikoo .tk-login .tk-password { margin-bottom: var(--space-4); }
     #twikoo .tk-login .el-input-group__prepend {
-      background: var(--surface-2); border-color: var(--input-border);
-      color: var(--ink-subtle);
+      background: var(--surface-1); border-color: var(--input-border);
+      color: var(--ink-subtle); border-radius: var(--radius-sm) 0 0 var(--radius-sm);
     }
     #twikoo .tk-login .el-input__inner {
       border-color: var(--input-border); color: var(--ink); background: var(--input-bg);
@@ -552,23 +715,24 @@
     [data-theme="dark"] #twikoo .tk-login .el-input__inner {
       background: var(--input-bg); border-color: var(--input-border); color: var(--ink);
     }
-    #twikoo .tk-login .el-input__inner:focus { border-color: var(--primary); }
+    #twikoo .tk-login .el-input__inner:focus { border-color: var(--primary); box-shadow: var(--focus-ring); }
     #twikoo .tk-login .el-button {
-      background: var(--primary); border-color: var(--primary); color: #fff;
-      border-radius: var(--radius-sm); transition: all 0.2s; width: 100%;
+      background: var(--primary); border-color: var(--primary); color: var(--on-primary);
+      border-radius: var(--radius-sm); transition: background var(--dur-fast) var(--ease);
+      width: 100%; font-weight: 600;
     }
-    #twikoo .tk-login .el-button:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    #twikoo .tk-login .el-button:hover {
+      background: var(--primary-hover); border-color: var(--primary-hover);
+    }
 
     /* === 通用：Element UI 控件配色 === */
-    #twikoo .tk-panel .el-button--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    #twikoo .tk-panel .el-button--primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
     #twikoo .tk-panel .el-button--primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
     #twikoo .tk-panel .el-button--text { color: var(--primary); }
-    /* 输入框 / 文本域 —— Linear 的 text-input，但浅色下做了两处本地化：
-       ① 底色用 --input-bg：浅色是纯白（原 surface-1 #f5f6f6 与页面白底仅差 1.03:1，
-          输入框看着"飘"在页面上，缺少可交互的实体感）；深色仍是 surface-1。
-       ② 边框用 --input-border（比 hairline 明确一档）—— 白底 + 清晰边框是大厂通行做法。
+    /* 输入框 / 文本域 —— 与 Claude 的表单控件同规格：
+       白底 + 明确一档的边框 + radius-sm + 珊瑚聚焦光环。
        选择器同时写「带 .tk-panel」与「不带」两种：Twikoo 各版本的结构层数不一致，
-       只写一种会静默不命中（我踩过 —— 规则看着在、实际没生效）。 */
+       只写一种会静默不命中。 */
     #twikoo .el-input__inner,
     #twikoo .el-textarea__inner,
     #twikoo .tk-panel .el-input__inner,
@@ -576,12 +740,13 @@
       color: var(--ink) !important;
       background: var(--input-bg) !important;
       border: 1px solid var(--input-border) !important;
-      border-radius: var(--radius-md) !important;
-      padding: 10px 14px !important;
-      font-size: 14px !important;
-      line-height: 1.4 !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 9px 13px !important;
+      font-family: var(--font-sans) !important;
+      font-size: 13.5px !important;
+      line-height: 1.5 !important;
       box-shadow: none !important;
-      transition: border-color 0.15s, box-shadow 0.15s !important;
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast) !important;
     }
     #twikoo .el-input__inner::placeholder,
     #twikoo .el-textarea__inner::placeholder,
@@ -589,13 +754,13 @@
     #twikoo .tk-panel .el-textarea__inner::placeholder {
       color: var(--ink-tertiary) !important;
     }
-    /* 聚焦：加粗到 3px 光环（2px 在浅色白底上偏弱，看不出聚焦） */
+    /* 聚焦：珊瑚光环 */
     #twikoo .el-input__inner:focus,
     #twikoo .el-textarea__inner:focus,
     #twikoo .tk-panel .el-input__inner:focus,
     #twikoo .tk-panel .el-textarea__inner:focus {
       border-color: var(--primary) !important;
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent) !important;
+      box-shadow: var(--focus-ring) !important;
       outline: none !important;
     }
     #twikoo .tk-panel,
@@ -603,69 +768,119 @@
     #twikoo .tk-panel .tk-admin-config-desc { color: var(--ink) !important; }
     #twikoo .tk-panel .tk-admin-config-select,
     #twikoo .tk-panel .tk-admin-comment-filter-type {
-      color: var(--ink) !important; background: var(--surface-1) !important; border-color: var(--hairline) !important;
+      color: var(--ink) !important; background: var(--input-bg) !important;
+      border: 1px solid var(--input-border) !important; border-radius: var(--radius-sm) !important;
+      font-family: var(--font-sans) !important;
     }
-    #twikoo .tk-panel .tk-admin-comment-filter-type option { color: var(--ink) !important; background: var(--canvas) !important; }
+    #twikoo .tk-panel .tk-admin-comment-filter-type option { color: var(--ink) !important; background: var(--card) !important; }
+    /* 警告条：左侧珊瑚/琥珀指示条 + 低饱和底 */
     #twikoo .tk-panel .tk-admin-warn {
-      background: var(--surface-2) !important; border-left-color: var(--warning) !important; color: var(--ink-muted) !important;
-      border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;
+      background: color-mix(in srgb, var(--warning) 9%, var(--card)) !important;
+      border: 1px solid color-mix(in srgb, var(--warning) 22%, transparent) !important;
+      border-left: 3px solid var(--warning) !important;
+      color: var(--ink-muted) !important;
+      border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-4); font-size: 13px;
     }
-    [data-theme="dark"] #twikoo .tk-panel .tk-admin-warn { background: var(--surface-2) !important; color: var(--ink-muted) !important; }
+    [data-theme="dark"] #twikoo .tk-panel .tk-admin-warn {
+      background: color-mix(in srgb, var(--warning) 12%, var(--surface-1)) !important;
+      color: var(--ink-muted) !important;
+    }
 
-    /* === 评论管理区 === */
-    #twikoo .tk-admin-comment { display: flex; flex-direction: column; gap: 14px; }
+    /* =====================================================================
+       评论管理区
+       ===================================================================== */
+    /* 整个评论面板收敛为一张卡片：筛选栏作表头、行列表作主体，
+       底层场景只需一层表面，不再让控件裸飘在纸面上。 */
+    #twikoo .tk-admin-comment {
+      display: flex; flex-direction: column; gap: var(--space-4);
+      background: var(--card); border: 1px solid var(--hairline);
+      border-radius: var(--radius); box-shadow: var(--shadow-xs);
+      padding: var(--space-4) var(--space-5) var(--space-3);
+    }
     #twikoo .tk-admin-comment-filter {
-      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-      background: var(--surface-1); border: 1px solid var(--hairline);
-      border-radius: var(--radius); padding: 12px 14px;
+      display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center;
+      background: transparent; border: none; border-bottom: 1px solid var(--hairline);
+      border-radius: 0; padding: 0 0 var(--space-3);
+      box-shadow: none;
     }
     #twikoo .tk-admin-comment-filter-keyword { flex: 1; min-width: 200px; }
-    #twikoo .tk-admin-comment-filter-type { width: auto; min-width: 110px; }
-    /* 列表容器 —— gap 归零：那 10px 是卡片时代给「有边框的卡片」留的间隙，
-       换成行 + border-bottom 后，间隙与分隔线重复，白占 10px/条。 */
+    /* 筛选行三个控件的视觉高度必须一致（38px）——
+       输入框、下拉、按钮各自的内边距不同，不锁高就会高低错位。 */
+    #twikoo .tk-admin-comment-filter .el-input__inner {
+      height: 38px !important; padding: 0 13px !important; line-height: 38px !important;
+    }
+    #twikoo .tk-admin-comment-filter-type {
+      width: auto; min-width: 112px; height: 38px; padding: 0 10px;
+      font-size: 13px; cursor: pointer;
+    }
+    #twikoo .tk-admin-comment-filter .el-button {
+      height: 38px !important; padding: 0 18px !important; font-size: 13px !important;
+    }
+    /* 列表容器 —— gap 归零：分隔线已表达行间关系，额外间隙会让列表散架 */
     #twikoo .tk-admin-comment-list { display: flex; flex-direction: column; gap: 0; }
-    /* 评论项 —— 行列表形态（Linear Issue List）：
-       去掉卡片背景/边框/圆角，改发丝线分隔。行是列表的基本单位，
+    /* 评论项 —— 行列表形态：发丝线分隔，hover 才浮出底色。
        卡片只用于仪表盘那种少量独立实体；几十条堆卡片会显著拉低密度。 */
     #twikoo .tk-admin-comment-item {
       background: transparent; border: none; border-radius: 0;
       border-bottom: 1px solid var(--hairline);
-      padding: 10px 4px;
-      transition: background 0.15s ease;
+      padding: var(--space-3) var(--space-2);
+      transition: background var(--dur-fast) var(--ease);
     }
     #twikoo .tk-admin-comment-item:hover {
-      background: color-mix(in srgb, var(--ink) 3%, transparent);
+      background: color-mix(in srgb, var(--coral) 4%, transparent);
     }
-    #twikoo .tk-admin-comment-item:hover { }
+    #twikoo .tk-admin-comment-item:last-child { border-bottom: none; }
     #twikoo .tk-admin-comment-meta {
       display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-      font-size: 13px; line-height: 1.4; color: var(--ink-muted);
-      margin-bottom: 2px;
+      font-size: 12.5px; line-height: 1.45; color: var(--ink-muted);
+      margin-bottom: 3px;
     }
     #twikoo .tk-admin-comment-meta .tk-avatar,
     #twikoo .tk-admin-comment-meta .tk-avatar img,
     #twikoo .tk-admin-comment-meta .tk-avatar-img {
       display: inline-block; line-height: 0; vertical-align: middle;
-      width: 24px; height: 24px; border-radius: 50%;
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1px solid var(--hairline);
     }
-    #twikoo .tk-admin-comment-meta a { color: var(--primary); }
-    #twikoo .tk-admin-comment-meta .tk-time { color: var(--ink-subtle); font-size: 11px; cursor: pointer; transition: color 0.15s; }
+    #twikoo .tk-admin-comment-meta a { color: var(--primary); font-weight: 500; }
+    #twikoo .tk-admin-comment-meta a:hover { text-decoration: underline; text-underline-offset: 2px; }
+    #twikoo .tk-admin-comment-meta .tk-time {
+      color: var(--ink-subtle); font-size: 11px; cursor: pointer;
+      transition: color var(--dur-fast); font-variant-numeric: tabular-nums;
+    }
     #twikoo .tk-admin-comment-meta .tk-time:hover { color: var(--primary); }
-    #twikoo .tk-admin-comment-meta .tk-ip { color: var(--ink-subtle); font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 11px; }
-    /* 正文 —— 去掉上下 padding：行布局里正文紧跟 meta，12px 是纯浪费 */
-    #twikoo .tk-content { padding: 0; color: var(--ink); }
-    /* 上/下边框都要显式清掉 —— 页面里另有一份裸类名
-       `.tk-admin-actions { border-bottom: 1px solid rgba(255,255,255,.5) }`，
-       只清 border-top 会留下一条半透明白线（浅色下近白、深色下突兀）。 */
+    #twikoo .tk-admin-comment-meta .tk-ip {
+      color: var(--ink-tertiary); font-family: var(--font-mono); font-size: 10.5px;
+    }
+    /* 正文 —— 行布局里正文紧跟 meta，去掉多余 padding */
+    #twikoo .tk-content { padding: 0; color: var(--ink); font-size: 13.5px; line-height: 1.65; }
+    /* 上/下边框都要显式清掉 —— 页面里另有一份裸类名会画出半透明白线 */
     #twikoo .tk-admin-actions {
-      display: flex; flex-wrap: wrap; gap: 4px;
-      padding-top: 2px;
+      display: flex; flex-wrap: wrap; gap: var(--space-2);
+      padding-top: var(--space-2);
       border-top: none; border-bottom: none;
       margin-bottom: 0 !important;
     }
-    /* 黑暗模式下修复评论项底部白线 */
-    /* 深色下原本要抹掉卡片边框，现在行分隔线两主题共用 var(--hairline)，无需覆盖 */
-    #twikoo .tk-pagination { margin-top: 6px; }
+    /* 操作按钮：文字按钮形态，hover 才填底 */
+    #twikoo .tk-admin-actions .el-button,
+    #twikoo .tk-admin-actions .el-button--text {
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      color: var(--ink-muted) !important;
+      font-size: 12px !important;
+      padding: 3px 9px !important;
+      border-radius: var(--radius-xs) !important;
+      transition: background var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease) !important;
+    }
+    #twikoo .tk-admin-actions .el-button:hover {
+      background: var(--coral-soft) !important;
+      border-color: color-mix(in srgb, var(--coral) 28%, transparent) !important;
+      color: var(--primary) !important;
+    }
+    #twikoo .tk-pagination { margin-top: var(--space-3); }
     /* 隐藏评论项中的回复输入框（由 Twikoo JS 点击回复时控制显隐） */
     #twikoo .tk-admin-comment-item .el-textarea,
     #twikoo .tk-admin-comment-item .el-input--textarea,
@@ -702,37 +917,38 @@
       left: -16px;
       top: 0;
       bottom: 0;
-      width: 2px;
-      background: var(--hairline);
-      border-radius: 2px;
+      width: 1px;
+      background: var(--hairline-strong);
+      border-radius: var(--radius-full);
     }
 
     /* 搜索无结果时的空状态提示 */
     #twikoo .tk-search-empty {
-      padding: 28px 16px;
+      padding: var(--space-7) var(--space-4);
       text-align: center;
-      color: var(--text-muted, #999);
-      font-size: 14px;
-      line-height: 1.6;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.7;
       order: 9999;
     }
 
     /* 级数徽章（时间后） */
     #twikoo .tk-level-badge {
       color: var(--ink-muted);
-      font-weight: 500;
-      font-size: 11px;
-      margin-left: 4px;
-      border: 1px solid var(--hairline);
-      border-radius: 6px;
-      padding: 2px 8px;
-      background: var(--surface-2);
+      font-weight: 600;
+      font-size: 10.5px;
+      margin-left: var(--space-1);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-full);
+      padding: 1px 8px;
+      background: var(--surface-1);
+      font-variant-numeric: tabular-nums;
     }
     /* 回复前缀（内容前） */
     #twikoo .tk-reply-prefix {
-      color: var(--primary-strong, var(--primary));
+      color: var(--primary-strong);
       font-weight: 600;
-      margin-right: 4px;
+      margin-right: var(--space-1);
     }
     /* 前缀后紧跟的首个块级内容改为内联，保证"回复 @某人"与正文同行 */
     #twikoo .tk-content .tk-reply-prefix + p,
@@ -754,7 +970,7 @@
       vertical-align: baseline;
     }
 
-    /* === 多级评论缩进显示（不移动 DOM 元素，通过 data-depth 实现树形缩进）=== */
+    /* === 多级缩进刻度 === */
     #twikoo .tk-admin-comment-item[data-depth="1"] { margin-left: 32px !important; }
     #twikoo .tk-admin-comment-item[data-depth="2"] { margin-left: 56px !important; }
     #twikoo .tk-admin-comment-item[data-depth="3"] { margin-left: 80px !important; }
@@ -763,57 +979,61 @@
     #twikoo .tk-admin-comment-item[data-depth="6"] { margin-left: 152px !important; }
     /* 过滤时隐藏不匹配的评论 */
     #twikoo .tk-admin-comment-item[data-hidden="true"] { display: none !important; }
-    /* 连接线统一用 --hairline。
-       原规则只给 depth 1~3 降权（靠 border-color），去卡片后 border 已不存在，
-       若照搬会让「1~3 层淡、4~6 层反而是全色」—— 层级越深越显眼，逻辑反了。
-       现在层级由缩进 + 统一浓度的连接线共同表达，不做额外降权。 */
 
-    /* === 配置管理区 === */
-    #twikoo .tk-admin-config { display: flex; flex-direction: column; gap: 12px; }
-    #twikoo .tk-admin-config-groups { display: flex; flex-direction: column; gap: 10px; }
+    /* =====================================================================
+       配置管理区
+       ===================================================================== */
+    #twikoo .tk-admin-config { display: flex; flex-direction: column; gap: var(--space-3); }
+    #twikoo .tk-admin-config-groups { display: flex; flex-direction: column; gap: var(--space-3); }
     #twikoo .tk-admin-config-group {
       border: 1px solid var(--hairline); border-radius: var(--radius);
-      background: var(--surface-1); overflow: hidden;
+      background: var(--card); overflow: hidden;
+      box-shadow: var(--shadow-xs);
     }
-    #twikoo .tk-admin-config-group[open] { }
+    #twikoo .tk-admin-config-group[open] { box-shadow: var(--shadow-sm); }
     #twikoo .tk-admin-config-group-title {
-      cursor: pointer; padding: 13px 16px; font-weight: 600; font-size: 14px; color: var(--ink);
-      list-style: none; display: flex; align-items: center; gap: 9px; user-select: none;
+      cursor: pointer; padding: var(--space-3) var(--space-4);
+      font-size: 13.5px; font-weight: 600; color: var(--ink);
+      list-style: none; display: flex; align-items: center; gap: var(--space-2); user-select: none;
+      transition: background var(--dur-fast) var(--ease);
     }
+    #twikoo .tk-admin-config-group-title:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
     #twikoo .tk-admin-config-group-title::-webkit-details-marker,
     #twikoo .tk-admin-config-group-title::marker { display: none; }
     #twikoo .tk-admin-config-group-title::before {
       content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900;
-      font-size: 11px; color: var(--primary); transition: transform 0.2s; margin-right: 2px;
+      font-size: 9px; color: var(--ink-tertiary);
+      transition: transform var(--dur) var(--ease), color var(--dur-fast) var(--ease);
+      margin-right: 2px;
     }
-    #twikoo .tk-admin-config-group[open] .tk-admin-config-group-title::before { transform: rotate(180deg); }
+    #twikoo .tk-admin-config-group[open] .tk-admin-config-group-title::before {
+      transform: rotate(180deg); color: var(--coral);
+    }
     /* 配置行：标签列定宽 + 控件列自适应 + 描述列 + 变量名列。
-       行间靠 12px 留白分隔，不再每行画发丝线 —— 满屏横线把长列表切碎，
-       这是「不像大厂」的第二大来源（Linear 只在区块之间用 hairline）。 */
+       行间靠发丝线分隔，克制到接近看不见（同 Claude 的表格行）。 */
     #twikoo .tk-admin-config-item {
       display: grid !important;
-      grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1.1fr) 132px !important;
-      align-items: center; gap: 14px;
-      padding: 12px 16px; border-top: none;
+      grid-template-columns: 156px minmax(200px, 1.15fr) minmax(0, 1fr) 128px !important;
+      align-items: center; gap: var(--space-3);
+      padding: var(--space-3) var(--space-4); border-top: none;
     }
-    /* 分隔改为「仅在分组标题下画一条」，与 Linear 的区块分割一致 */
     #twikoo .tk-admin-config-item + .tk-admin-config-item {
-      border-top: 1px solid color-mix(in srgb, var(--hairline) 55%, transparent);
+      border-top: 1px solid color-mix(in srgb, var(--hairline) 80%, transparent);
     }
     #twikoo .tk-admin-config-item:first-of-type { border-top: none; }
     /* 长内容（textarea 等）—— 单列堆叠布局 */
     #twikoo .tk-admin-config-item.long-content {
       grid-template-columns: 1fr !important;
-      gap: 6px; padding: 12px 16px;
+      gap: 6px; padding: var(--space-3) var(--space-4);
     }
     /* 布尔配置项 —— 输入列缩窄到开关宽度 */
     #twikoo .tk-admin-config-item.boolean-config {
-      grid-template-columns: 148px 46px minmax(0, 1fr) 132px !important;
+      grid-template-columns: 156px 46px minmax(0, 1fr) 128px !important;
     }
     /* 中文短标题（JS 动态插入） */
     #twikoo .tk-config-short-title {
-      order: 1; font-size: 14px; font-weight: 600; color: var(--ink);
-      word-break: break-all;
+      order: 1; font-size: 13px; font-weight: 550; color: var(--ink);
+      word-break: break-all; line-height: 1.5;
     }
     #twikoo .tk-admin-config-item.long-content .tk-config-short-title {
       max-width: none;
@@ -822,36 +1042,32 @@
     #twikoo .tk-admin-config-input { order: 2; min-width: 0; }
     #twikoo .tk-admin-config-input .el-input__inner { width: 100%; }
 
-    /* 下拉框 —— 此前零覆盖，落回 Element 默认白底 + 灰色边框。
-       规格与 text-input 完全一致（Linear 规范里 select 与 input 同为表单控件）。 */
+    /* 下拉框 —— 与 text-input 同规格 */
     #twikoo .el-select .el-input__inner,
     #twikoo .tk-panel .el-select .el-input__inner,
     #twikoo .tk-panel .el-select__tags {
       color: var(--ink) !important;
       background: var(--input-bg) !important;
       border: 1px solid var(--input-border) !important;
-      border-radius: var(--radius-md) !important;
-      font-size: 14px !important;
+      border-radius: var(--radius-sm) !important;
+      font-size: 13.5px !important;
     }
     #twikoo .tk-panel .el-select .el-input__inner:focus {
       border-color: var(--primary) !important;
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent) !important;
+      box-shadow: var(--focus-ring) !important;
     }
-    /* 下拉箭头 —— 把 Element 的字体图标（单薄的 v 字形、贴边太近）
-       换成 1.5px 描边 chevron，与大厂一致。用 :after 画，不依赖图标字体。 */
+    /* 下拉箭头 —— 1.5px 描边 chevron，用 :after 画，不依赖图标字体 */
     #twikoo .el-select .el-select__caret,
     #twikoo .el-select .el-input__icon,
     #twikoo .tk-panel .el-select .el-select__caret,
     #twikoo .tk-panel .el-select .el-input__icon {
-      font-size: 0 !important;              /* 干掉原字体图标的字形 */
+      font-size: 0 !important;
       width: 14px !important; height: 14px !important;
-      position: relative !important;        /* ::after 的定位基准，必须有 */
+      position: relative !important;
       right: auto !important;
       transform: none !important;
       transition: none !important;
     }
-    /* 箭头与右边缘的距离改由 suffix 控制 —— 直接改 caret 的 right
-       会和 Element 的绝对定位上下文打架。 */
     #twikoo .el-select .el-input__suffix,
     #twikoo .tk-panel .el-select .el-input__suffix {
       right: 10px !important;
@@ -868,7 +1084,7 @@
       border-right: 1.5px solid var(--ink-tertiary) !important;
       border-bottom: 1.5px solid var(--ink-tertiary) !important;
       transform: translate(-50%, -65%) rotate(45deg) !important;
-      transition: transform 0.2s !important;
+      transition: transform var(--dur) !important;
     }
     /* 展开时翻转（Element 会加 .is-reverse） */
     #twikoo .el-select .el-select__caret.is-reverse::after,
@@ -876,33 +1092,31 @@
       transform: translate(-50%, -25%) rotate(225deg) !important;
     }
 
-    /* ── 下拉弹层 ── 此前零覆盖，用的是 Element 默认（直角 + 深阴影 + 挤的选项行） */
+    /* ── 下拉弹层 ── */
     #twikoo .el-select-dropdown,
     #twikoo .tk-panel .el-select-dropdown {
-      background: var(--canvas) !important;
+      background: var(--card) !important;
       border: 1px solid var(--hairline-strong) !important;
       border-radius: var(--radius-md) !important;
-      box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent) !important;
+      box-shadow: var(--shadow-lg) !important;
       padding: 4px !important;
       margin-top: 4px !important;
     }
     #twikoo .el-select-dropdown .popper__arrow,
     #twikoo .tk-panel .el-select-dropdown .popper__arrow { display: none !important; }
-    /* 深色下阴影必须用纯黑 —— 上面那条用的是 var(--ink)，
-       而深色主题的 --ink 是 #f7f8f8（白），照搬会变成「白色发光」，方向反了。 */
+    /* 深色下阴影用纯黑（--ink 在深色是浅色，照搬会变成白色发光） */
     [data-theme="dark"] #twikoo .el-select-dropdown,
     [data-theme="dark"] #twikoo .tk-panel .el-select-dropdown {
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
+      box-shadow: var(--shadow-lg) !important;
     }
     #twikoo .el-select-dropdown__item,
     #twikoo .tk-panel .el-select-dropdown__item {
       color: var(--ink-muted) !important;
       font-size: 13px !important;
-      /* 同样不能用固定高度 —— 长选项折行会与下一项重叠 */
       min-height: 32px !important; line-height: 1.45 !important;
       padding: 6px 10px !important;
-      border-radius: var(--radius-sm) !important;
-      transition: background 0.12s, color 0.12s !important;
+      border-radius: var(--radius-xs) !important;
+      transition: background var(--dur-fast), color var(--dur-fast) !important;
       overflow-wrap: anywhere;
     }
     #twikoo .el-select-dropdown__item.hover,
@@ -914,10 +1128,10 @@
     #twikoo .el-select-dropdown__item.selected,
     #twikoo .tk-panel .el-select-dropdown__item.selected {
       color: var(--primary-strong) !important;
-      background: var(--accent-soft) !important;
-      font-weight: 500 !important;
+      background: var(--coral-soft) !important;
+      font-weight: 600 !important;
     }
-    /* placeholder（含 Element 给空值输入框加的 .is-empty 场景） */
+    /* placeholder */
     #twikoo .el-select .el-input__inner::placeholder,
     #twikoo .tk-panel .el-select .el-input__inner::placeholder {
       color: var(--ink-tertiary) !important;
@@ -925,130 +1139,147 @@
     #twikoo .tk-admin-config-item.long-content .tk-admin-config-input {
       width: 100%;
     }
-    /* 详细说明 —— Linear 的 text-input 里 description 紧随输入框，
-       字号 caption(11px)、ink-subtle，与字段名同档但不同色（靠字重/色区分）。 */
+    /* 详细说明 —— caption 字号，ink-subtle，与字段名同档不同色 */
     #twikoo .tk-admin-config-desc {
-      order: 3; font-size: 12px; font-weight: 400; color: var(--ink-subtle);
+      order: 3; font-size: 11.5px; font-weight: 400; color: var(--ink-subtle);
       min-width: 0; line-height: 1.6; margin-bottom: 0;
       word-break: break-word;
     }
     #twikoo .tk-admin-config-item.long-content .tk-admin-config-desc {
       white-space: normal;
     }
-    /* 配置项**英文变量名**（注意：中文名字段名是 tk-config-short-title，不是这个）。
-       order:4 = 最后一列，与布尔行的列宽表对应（第2列 46px 是留给开关的，
-       变量名若抢到那一列会被 ellipsis 裁成 "SHOW..."）。
-       样式取 Linear 的纯文字形态：等宽字族（环境变量名有语义）+ ink，无底色/边框。 */
+    /* 配置项英文变量名（中文名是 tk-config-short-title，不是这个）。
+       order:4 = 最后一列，等宽字族 + 弱化色，纯文字形态无底色无边框。 */
     #twikoo .tk-admin-config-title {
-      order: 4; font-size: 11px; font-weight: 500;
-      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-      color: var(--ink); background: transparent;
+      order: 4; font-size: 10.5px; font-weight: 500;
+      font-family: var(--font-mono);
+      color: var(--ink-tertiary); background: transparent;
       padding: 0; border: none; border-radius: 0;
       word-break: break-word; text-align: right;
+      letter-spacing: 0.01em;
     }
     [data-theme="dark"] #twikoo .tk-admin-config-title {
-      border-color: rgba(95, 169, 255, 0.2);
+      color: var(--ink-tertiary);
+      border-color: transparent;
     }
-    /* 长内容模式下变量名徽章放到底部，宽度自适应 */
+    /* 长内容模式下变量名放到底部 */
     #twikoo .tk-admin-config-item.long-content .tk-admin-config-title {
       order: 5; align-self: flex-start; max-width: none;
     }
-    /* 空div隐藏 */
+    /* 空 div 隐藏 */
     #twikoo .tk-admin-config-item > div:empty { display: none; }
     /* 保存/重置按钮 */
-    #twikoo .tk-admin-config-actions { order: 5; padding: 4px 0; }
+    #twikoo .tk-admin-config-actions { order: 5; padding: var(--space-1) 0; }
     #twikoo .tk-admin-config-actions .el-button--primary { width: 100%; }
     /* Element UI 输入框圆角统一 */
     #twikoo .tk-admin-config-input .el-input__inner { border-radius: var(--radius-sm); }
 
-    /* === iOS 风格开关（自定义，用于 true/false 文本输入） === */
+    /* =====================================================================
+       iOS 风格开关（自定义，用于 true/false 文本输入）
+       ===================================================================== */
     .ios-toggle {
-      width: 46px; height: 24px; border-radius: 12px;
+      width: 44px; height: 25px; border-radius: var(--radius-full);
       background: var(--surface-3); border: 1px solid var(--hairline-strong);
       position: relative; cursor: pointer;
-      transition: background 0.2s, border-color 0.2s; flex-shrink: 0;
+      transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      flex-shrink: 0;
       display: inline-block; vertical-align: middle;
     }
-    .ios-toggle.on { background: var(--primary); border-color: transparent; }
+    .ios-toggle:hover { border-color: var(--hairline-tertiary); }
+    .ios-toggle.on { background: var(--primary); border-color: var(--primary); }
     .ios-toggle-thumb {
       position: absolute;
-      top: 50%; margin-top: -11px;
-      left: 1px;
-      width: 22px; height: 22px; border-radius: 50%;
-      background: var(--surface-1);
-      transition: left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      top: 50%; margin-top: -10px;
+      left: 2px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(28, 25, 20, 0.24);
+      transition: left var(--dur) var(--ease);
     }
     .ios-toggle.on .ios-toggle-thumb { left: calc(100% - 22px); }
     [data-theme="dark"] .ios-toggle { background: var(--surface-3); }
     [data-theme="dark"] .ios-toggle.on { background: var(--primary); }
+    [data-theme="dark"] .ios-toggle-thumb { background: #f5f4ee; }
 
-    /* === el-switch 重新着色为 iOS 风格 === */
+    /* === el-switch 重新着色为同一套开关 ===
+       这段不依赖 Twikoo 运行时注入的 Element 基础样式：尺寸、边框、定位全部自带。
+       否则基础样式缺席时开关会退化成「一个空心小圈」。 */
     #twikoo .el-switch__label { display: none !important; }
+    #twikoo .el-switch {
+      display: inline-flex !important;
+      align-items: center !important;
+      vertical-align: middle !important;
+      height: 25px !important;
+      line-height: 1 !important;
+    }
     #twikoo .el-switch .el-switch__core {
-      width: 46px !important; height: 24px !important; border-radius: 12px !important;
+      display: inline-block !important;
+      position: relative !important;
+      box-sizing: border-box !important;
+      width: 44px !important; height: 25px !important;
+      border: 1px solid var(--hairline-tertiary) !important;
+      background-color: var(--surface-3) !important;
+      border-radius: var(--radius-full) !important;
+      transition: background-color var(--dur) var(--ease),
+                  border-color var(--dur) var(--ease) !important;
     }
-    /* 白点容器：本体透明（Element 原样），白点由 ::after 承担 ——
-       若给本体也上白底，本体会盖住 ::after，两态看起来就重合了。
-       位移用 left 而非 transform: translateX(px) ——
-       浏览器缩放时 width/left/right 的 px 会等比放大，
-       但 transform 里的 px 不会，放大后白点会停在轨道中间。 */
+    /* 白点：位移用 left 而非 translateX —— 页面缩放时 left 的 px 会等比跟随，
+       transform 里的 px 不会，放大后白点会停在轨道中间。 */
     #twikoo .el-switch .el-switch__button {
+      position: absolute !important;
       box-sizing: border-box !important;
-      width: 22px !important; height: 22px !important;
-      background: transparent !important;
-      top: 50% !important; margin-top: -11px !important;
-      left: 1px !important; right: auto !important;
-      transition: left 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    }
-    #twikoo .el-switch .el-switch__button::after {
-      content: '' !important; display: block !important;
-      box-sizing: border-box !important;
-      width: 22px !important; height: 22px !important;
+      width: 21px !important; height: 21px !important;
       border-radius: 50% !important;
-      background: var(--surface-1) !important;
+      background: #ffffff !important;
+      box-shadow: 0 1px 2px rgba(28, 25, 20, 0.22) !important;
+      top: 1px !important; margin-top: 0 !important;
+      left: 1px !important; right: auto !important;
+      transform: none !important;
+      transition: left var(--dur) var(--ease) !important;
     }
     #twikoo .el-switch.is-checked .el-switch__core {
       background-color: var(--primary) !important; border-color: var(--primary) !important;
     }
     #twikoo .el-switch:not(.is-checked) .el-switch__core {
-      background-color: var(--surface-3) !important; border-color: var(--hairline-strong) !important;
+      background-color: var(--surface-3) !important; border-color: var(--hairline-tertiary) !important;
     }
     [data-theme="dark"] #twikoo .el-switch:not(.is-checked) .el-switch__core {
-      background-color: var(--surface-3) !important; border-color: var(--hairline-strong) !important;
+      background-color: var(--surface-3) !important; border-color: var(--hairline-tertiary) !important;
     }
-    /* 开态：白点右移到与轨道右缘齐平（right:0 语义，但用 left 的 100% 才能跟随缩放） */
+    [data-theme="dark"] #twikoo .el-switch .el-switch__button {
+      background: #f5f4ee !important;
+    }
+    /* 开态：白点右移 */
     #twikoo .el-switch.is-checked .el-switch__button {
       left: calc(100% - 22px) !important;
     }
 
-    /* === 自定义可搜索下拉框 ===
-       它与文本输入框（.el-input__inner）是同一类控件，视觉规格必须一致：
-       同高 40px、同底 --input-bg、同边 --input-border、同圆角 radius-md、同 focus 光环。
-       原来用 surface-2 + hairline + radius-sm + 32px，比输入框矮一截、底和边都更淡，
-       并排放时明显「不是一个体系」—— 这就是它看起来不够精致的主因。 */
+    /* =====================================================================
+       自定义可搜索下拉框（与文本输入框同规格）
+       ===================================================================== */
     .custom-select {
       position: relative; width: 100%;
     }
     .custom-select-input {
-      width: 100%; height: 40px; padding: 0 38px 0 14px;
-      border: 1px solid var(--input-border); border-radius: var(--radius-md);
+      width: 100%; height: 38px; padding: 0 36px 0 13px;
+      border: 1px solid var(--input-border); border-radius: var(--radius-sm);
       background: var(--input-bg); color: var(--ink);
-      font-size: 14px; line-height: 1.4; cursor: pointer;
+      font-family: inherit; font-size: 13.5px; line-height: 1.4; cursor: pointer;
       box-shadow: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
     }
     .custom-select-input::placeholder { color: var(--ink-tertiary); }
-    .custom-select-input:hover { border-color: var(--primary); }
+    .custom-select-input:hover { border-color: var(--hairline-tertiary); }
     .custom-select-input:focus {
       outline: none; border-color: var(--primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+      box-shadow: var(--focus-ring);
     }
     .custom-select-arrow {
-      position: absolute; right: 14px; top: 50%;
+      position: absolute; right: 13px; top: 50%;
       transform: translateY(-50%);
-      color: var(--ink-tertiary); font-size: 12px;
+      color: var(--ink-tertiary); font-size: 11px;
       pointer-events: none;
-      transition: transform 0.2s, color 0.2s;
+      transition: transform var(--dur) var(--ease), color var(--dur-fast);
     }
     .custom-select:hover .custom-select-arrow { color: var(--ink-muted); }
     .custom-select.open .custom-select-arrow {
@@ -1056,49 +1287,49 @@
     }
     .custom-select-dropdown {
       position: absolute; top: calc(100% + 6px); left: 0; right: 0;
-      background: var(--canvas); border: 1px solid var(--hairline-strong);
+      background: var(--card); border: 1px solid var(--hairline-strong);
       border-radius: var(--radius-md);
-      box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);
+      box-shadow: var(--shadow-lg);
       z-index: 100; max-height: 320px; overflow-y: auto;
       padding: 4px;
       display: none;
     }
-    /* 深色下阴影必须纯黑 —— --ink 在深色主题是 #f7f8f8（白），照搬会变成「白色发光」 */
+    /* 深色下阴影已由令牌给出纯黑 */
     [data-theme="dark"] .custom-select-dropdown {
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: var(--shadow-lg);
     }
     .custom-select.open .custom-select-dropdown { display: block; }
     .custom-select-search {
       position: sticky; top: 0; padding: 2px 2px 6px;
-      background: var(--canvas); border-bottom: 1px solid var(--hairline);
+      background: var(--card); border-bottom: 1px solid var(--hairline);
     }
     .custom-select-search input {
       width: 100%; height: 32px; padding: 0 10px;
-      border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+      border: 1px solid var(--input-border); border-radius: var(--radius-xs);
       background: var(--input-bg); color: var(--ink);
-      font-size: 13px;
+      font-family: inherit; font-size: 12.5px;
     }
     .custom-select-search input::placeholder { color: var(--ink-tertiary); }
-    .custom-select-search input:focus { outline: none; border-color: var(--primary); }
-    /* 选项行 —— 用 min-height + 行高倍数，绝不用固定 height。
-       本项目选项文案带中文说明（「initials（默认，自动生成神秘人物）」），
-       窄宽度或页面缩放时必然折行；固定高度会让第二行溢出并压住下一项。
-       min-height 保证单行时仍是 32px，多行时自动长高。 */
+    .custom-select-search input:focus {
+      outline: none; border-color: var(--primary); box-shadow: var(--focus-ring);
+    }
+    /* 选项行 —— min-height + 行高倍数，绝不用固定 height：
+       中文说明折行时固定高度会压住下一项。 */
     .custom-select-option {
       padding: 6px 10px; min-height: 32px;
-      font-size: 13px; line-height: 1.45; color: var(--ink-muted);
-      border-radius: var(--radius-sm);
+      font-size: 12.5px; line-height: 1.5; color: var(--ink-muted);
+      border-radius: var(--radius-xs);
       cursor: pointer;
-      transition: background 0.12s, color 0.12s;
+      transition: background var(--dur-fast), color var(--dur-fast);
       overflow-wrap: anywhere;
     }
     .custom-select-option:hover { background: var(--surface-2); color: var(--ink); }
     .custom-select-option.selected {
-      background: var(--accent-soft); color: var(--primary-strong); font-weight: 500;
+      background: var(--coral-soft); color: var(--primary-strong); font-weight: 600;
     }
     .custom-select-option.hidden { display: none; }
     .custom-select-empty {
-      padding: 14px; text-align: center;
+      padding: var(--space-4); text-align: center;
       font-size: 12px; color: var(--ink-subtle);
     }
 
@@ -1107,37 +1338,36 @@
       display: flex; flex-wrap: wrap; gap: 6px;
       padding: 4px 0;
     }
-    /* 清掉第一轮遗留的主色字面量 rgba(38,121,204,…)：主色早已换成 Linear 紫，
-       写死的蓝会让标签的边框与悬浮反馈跟整体脱节。 */
     .custom-multiselect-tag {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 10px; font-size: 12px;
-      background: var(--surface-2); color: var(--ink-muted);
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; font-size: 11.5px;
+      background: var(--card); color: var(--ink-muted);
       border: 1px solid var(--hairline-strong);
-      border-radius: 9999px; cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      border-radius: var(--radius-full); cursor: pointer;
+      transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
       user-select: none;
     }
     .custom-multiselect-tag:hover {
-      background: color-mix(in srgb, var(--primary) 10%, transparent);
-      color: var(--ink);
+      background: var(--coral-soft);
+      border-color: color-mix(in srgb, var(--coral) 32%, transparent);
+      color: var(--primary);
     }
     .custom-multiselect-tag.active {
       background: var(--primary); color: var(--on-primary);
       border-color: var(--primary);
     }
     .custom-multiselect-tag .check-icon {
-      font-size: 11px; opacity: 0; transition: opacity 0.15s;
+      font-size: 10px; opacity: 0; transition: opacity var(--dur-fast);
     }
     .custom-multiselect-tag.active .check-icon { opacity: 1; }
 
-    /* === 邮件通知测试区美化 === */
+    /* === 邮件通知测试区 === */
     #twikoo .tk-admin-config-email-test {
-      padding: 16px 20px;
-      display: flex; flex-direction: column; gap: 12px;
+      padding: var(--space-4);
+      display: flex; flex-direction: column; gap: var(--space-3);
     }
     #twikoo .tk-admin-config-email-test-desc {
-      font-size: 14px; color: var(--ink); font-weight: 500;
+      font-size: 13px; color: var(--ink); font-weight: 600;
     }
     #twikoo .tk-admin-config-email-test .tk-admin-config-input {
       width: 100%;
@@ -1145,77 +1375,102 @@
     #twikoo .tk-admin-config-email-test .el-input-group__append .el-button {
       background: var(--primary) !important;
       border-color: var(--primary) !important;
-      color: #fff !important;
-      font-weight: 500;
-      transition: all 0.15s;
+      color: var(--on-primary) !important;
+      font-weight: 600;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0 !important;
+      transition: background var(--dur-fast) !important;
     }
     #twikoo .tk-admin-config-email-test .el-input-group__append .el-button:hover {
       background: var(--primary-hover) !important;
       border-color: var(--primary-hover) !important;
     }
 
-    /* === 搜索按钮美化 === */
+    /* === 主按钮统一 === */
     #twikoo .tk-search .el-button--primary,
     #twikoo .el-button--primary {
       background: var(--primary) !important;
-      border: none !important;
-      color: #fff !important;
-      font-weight: 500;
+      border: 1px solid var(--primary) !important;
+      color: var(--on-primary) !important;
+      font-weight: 600;
       border-radius: var(--radius-sm) !important;
-      
-      transition: all 0.2s ease !important;
+      box-shadow: var(--shadow-xs);
+      transition: background var(--dur-fast) var(--ease),
+                  box-shadow var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease) !important;
     }
     #twikoo .tk-search .el-button--primary:hover,
     #twikoo .el-button--primary:hover {
-      transform: translateY(-1px);
-      
+      background: var(--primary-hover) !important;
+      border-color: var(--primary-hover) !important;
+      box-shadow: var(--shadow-sm);
     }
     #twikoo .tk-search .el-button--primary:active,
     #twikoo .el-button--primary:active {
-      transform: translateY(0);
+      transform: translateY(1px); box-shadow: none;
     }
 
     /* === 导入 / 导出区 === */
     #twikoo .tk-admin-import, #twikoo .tk-admin-export {
-      background: var(--surface-1); border: 1px solid var(--hairline);
-      border-radius: var(--radius); padding: 20px 22px;
+      background: var(--card); border: 1px solid var(--hairline);
+      border-radius: var(--radius); padding: var(--space-5) var(--space-6);
+      box-shadow: var(--shadow-xs);
     }
-    #twikoo .tk-admin-import-label, #twikoo .tk-admin-export > .el-button { margin-top: 4px; }
-    #twikoo .tk-admin-import-label { font-weight: 600; font-size: 14px; margin-bottom: 8px; display: block; }
+    #twikoo .tk-admin-import-label, #twikoo .tk-admin-export > .el-button { margin-top: var(--space-1); }
+    #twikoo .tk-admin-import-label {
+      font-weight: 600; font-size: 13.5px; margin-bottom: var(--space-2); display: block;
+      color: var(--ink);
+    }
     #twikoo .tk-admin-import select {
-      color: var(--ink); background: var(--surface-1); border: 1px solid var(--hairline);
-      border-radius: var(--radius-sm); padding: 7px 10px; margin-bottom: 14px; font-size: 14px;
+      color: var(--ink); background: var(--input-bg); border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm); padding: 7px 10px; margin-bottom: var(--space-3);
+      font-family: inherit; font-size: 13.5px;
     }
-    #twikoo .tk-admin-export .el-button { margin-right: 8px; margin-bottom: 8px; }
+    #twikoo .tk-admin-export .el-button { margin-right: var(--space-2); margin-bottom: var(--space-2); }
 
     /* 头像对齐修复 */
     #twikoo .tk-avatar, #twikoo .tk-head { line-height: 0; }
     #twikoo .tk-avatar img, #twikoo .tk-head img { display: block; }
 
-    /* ==================== 响应式 ==================== */
+    /* =====================================================================
+       响应式
+       ===================================================================== */
     @media (max-width: 768px) {
-      .sidebar { position: fixed; top: 0; left: 0; height: 100%; transform: translateX(-100%); }
+      .sidebar {
+        position: fixed; top: 0; left: 0; height: 100%;
+        transform: translateX(-100%);
+        box-shadow: var(--shadow-lg);
+      }
       .sidebar.open { transform: translateX(0); }
       .menu-toggle { display: flex; }
+      .topbar { padding: 0 var(--space-4); }
       .topbar-user .uname { display: none; }
-      .topbar-user { padding: 4px; }
-      .content-scroll { padding: 18px 16px; }
+      .topbar-user { padding: 3px; }
+      .content-scroll { padding: var(--space-5) var(--space-4); }
       .breadcrumb .crumb:not(.current):not(.root) { display: none; }
+      .page-head h1 { font-size: 21px; }
+      #twikoo .tk-admin-config-item {
+        grid-template-columns: 1fr !important; gap: 6px;
+      }
+      #twikoo .tk-admin-config-item.boolean-config {
+        grid-template-columns: 1fr 46px !important;
+      }
     }
 
-    /* === 评论详情弹窗 === */
+    /* =====================================================================
+       评论详情弹窗
+       ===================================================================== */
     .detail-overlay {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(26, 25, 21, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       z-index: 2000;
       display: flex;
       align-items: center; justify-content: center;
       visibility: hidden;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition: opacity var(--dur) ease, visibility var(--dur) ease;
     }
     .detail-overlay.active {
       visibility: visible;
@@ -1223,84 +1478,92 @@
       pointer-events: auto;
     }
     .detail-modal {
-      background: rgba(255, 255, 255, 0.98);
+      background: var(--card);
       border: 1px solid var(--hairline);
-      border-radius: var(--radius);
-      
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
       width: 90%; max-width: 620px; max-height: 82vh;
       display: flex; flex-direction: column; overflow: hidden;
-      transform: translateY(30px) scale(0.96);
+      transform: translateY(16px) scale(0.98);
       opacity: 0;
-      transition: transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.3s ease;
+      transition: transform 0.32s cubic-bezier(0.34, 1.1, 0.64, 1),
+                  opacity var(--dur) ease;
     }
-    [data-theme="dark"] .detail-modal { background: rgba(24, 28, 44, 0.98); }
+    [data-theme="dark"] .detail-modal { background: var(--card); }
     .detail-overlay.active .detail-modal {
       transform: translateY(0) scale(1);
       opacity: 1;
     }
     .detail-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 16px 20px; border-bottom: 1px solid var(--hairline);
+      padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--hairline);
     }
     .detail-header h3 {
-      font-size: 16px; font-weight: 600; color: var(--ink);
-      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-serif);
+      font-size: 17px; font-weight: 600; color: var(--ink);
+      display: flex; align-items: center; gap: var(--space-2);
     }
-    .detail-header h3 i { color: var(--primary); }
+    .detail-header h3 i { color: var(--coral); font-size: 14px; }
     .detail-header-left {
-      display: flex; align-items: center; gap: 12px;
+      display: flex; align-items: center; gap: var(--space-3);
     }
     .detail-copy-btn {
-      background: var(--accent-soft); border: 1px solid transparent;
+      background: var(--coral-soft); border: 1px solid transparent;
       color: var(--primary); cursor: pointer;
-      font-size: 11px; padding: 4px 12px;
-      border-radius: 6px; transition: all 0.15s;
+      font-family: inherit; font-size: 11.5px; font-weight: 600;
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
       display: flex; align-items: center; gap: 5px;
       white-space: nowrap;
     }
     .detail-copy-btn:hover {
-      background: var(--primary); color: #fff; border-color: var(--primary);
+      background: var(--primary); color: var(--on-primary); border-color: var(--primary);
     }
     .detail-copy-btn.copied {
-      background: var(--success-strong) !important; color: var(--on-primary) !important; border-color: var(--success-strong) !important;
+      background: var(--success-strong) !important; color: #ffffff !important;
+      border-color: var(--success-strong) !important;
     }
     .detail-close {
-      background: none; border: none; color: var(--ink-subtle);
-      cursor: pointer; font-size: 18px; padding: 4px 8px;
-      border-radius: 6px; transition: all 0.15s;
+      background: none; border: 1px solid transparent; color: var(--ink-subtle);
+      cursor: pointer; font-size: 15px; padding: 5px 9px;
+      border-radius: var(--radius-xs);
+      transition: background var(--dur-fast), color var(--dur-fast);
     }
-    .detail-close:hover { color: var(--ink); background: var(--hairline); }
+    .detail-close:hover { color: var(--ink); background: var(--surface-2); }
     .detail-body {
-      padding: 20px; overflow-y: auto;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px;
+      padding: var(--space-5); overflow-y: auto;
+      display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5);
     }
     .detail-field { display: flex; flex-direction: column; gap: 3px; }
     .detail-field.full { grid-column: 1 / -1; }
     .detail-label {
-      font-size: 11px; color: var(--ink-subtle); font-weight: 500;
-      text-transform: uppercase; letter-spacing: 0.3px;
+      font-size: 10.5px; color: var(--ink-subtle); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
     }
     .detail-value {
-      font-size: 14px; color: var(--ink); word-break: break-all;
+      font-size: 13.5px; color: var(--ink); word-break: break-all; line-height: 1.6;
     }
     .detail-value.mono {
-      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-family: var(--font-mono);
       font-size: 11px;
     }
     .detail-value.content {
-      background: var(--hairline); padding: 8px 12px;
-      border-radius: var(--radius-sm); line-height: 1.6;
+      background: var(--surface-1); padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm); line-height: 1.7;
     }
     .detail-value a { color: var(--primary); }
     .detail-badge {
-      display: inline-block; padding: 2px 10px; border-radius: 4px;
-      font-size: 11px; font-weight: 500; width: fit-content;
+      display: inline-block; padding: 2px 10px; border-radius: var(--radius-full);
+      font-size: 10.5px; font-weight: 600; width: fit-content;
+      letter-spacing: 0.02em;
     }
-    .detail-badge.yes { background: var(--surface-2); color: var(--primary-hover); }
-    .detail-badge.no { background: var(--hairline); color: var(--ink-subtle); }
+    .detail-badge.yes { background: var(--coral-soft); color: var(--primary-strong); }
+    .detail-badge.no { background: var(--surface-2); color: var(--ink-subtle); }
     .detail-section-title {
-      grid-column: 1 / -1; font-size: 14px; font-weight: 600;
-      color: var(--primary); margin-top: 4px; padding-bottom: 4px;
+      grid-column: 1 / -1; font-size: 13px; font-weight: 600;
+      color: var(--ink); margin-top: var(--space-1); padding-bottom: var(--space-1);
       border-bottom: 1px solid var(--hairline);
     }
   </style>

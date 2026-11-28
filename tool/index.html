@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小工具 · Sunrise.博客</title>
+<meta name="description" content="Sunrise 自己写的网页小工具：化学方程式速查。不用注册，打开就能用。">
+<link rel="icon" href="/favicon.ico">
+<link rel="canonical" href="https://wowtang.top/tool/">
+<meta name="color-scheme" content="light dark">
+<style>
+/* ==========================================================================
+   令牌层：与 themes/Claude/DESIGN.md 第三节完全一致（单一事实源，不新造值）
+   ========================================================================== */
+:root{
+  /* 品牌与强调 */
+  --primary:#cc785c;
+  --primary-active:#a9583e;
+  --primary-disabled:#e6dfd8;
+  --accent-teal:#5db8a6;
+  --accent-amber:#e8a55a;
+  /* 表面 */
+  --canvas:#faf9f5;
+  --surface-soft:#f5f0e8;
+  --surface-card:#efe9de;
+  --surface-cream-strong:#e8e0d2;
+  --surface-dark:#181715;
+  --surface-dark-elevated:#252320;
+  --surface-dark-soft:#1f1e1b;
+  /* 文本 */
+  --ink:#141413; --body-strong:#252523; --body:#3d3d3a;
+  --muted:#6c6a64; --muted-soft:#8e8b82;
+  --on-primary:#fff; --on-dark:#faf9f5; --on-dark-soft:#a09d96; --on-dark-body:#c9c5bc;
+  /* 线与语义 */
+  --hairline:#e6dfd8; --hairline-soft:#ebe6df;
+  --success:#5db872; --warning:#d4a017; --error:#c64545;
+  /* 尺度 */
+  --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:9999px;
+  --sp-xxs:4px; --sp-xs:8px; --sp-sm:12px; --sp-md:16px; --sp-lg:24px;
+  --sp-xl:32px; --sp-xxl:48px; --sp-section:96px;
+  /* 字体 */
+  --font-display:"Copernicus","Tiempos Headline","Source Han Serif SC","Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --font-body:"StyreneB",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;
+
+  --content-max:1150px;
+
+  /* 语义别名层（主题切换只改这一层） */
+  --bg:var(--canvas);
+  --fg:var(--ink);
+  --fg-body:var(--body);
+  --fg-muted:var(--muted);
+  --card:var(--surface-card);
+  --card-hover:color-mix(in srgb, var(--surface-card) 62%, var(--canvas));
+  --card-line:var(--hairline);
+  --line:var(--hairline);
+  --link:var(--primary-active);
+  /* 局部约定：卡片面（--card #efe9de）比画布暗一档，--primary-active 压在上面只有 4.19:1，
+     低 AA。往墨色方向再调 12% 得到 4.9:1，色相不变（不是新造色，是 color-mix 派生）。 */
+  --link-on-card:color-mix(in srgb, var(--primary-active) 88%, var(--ink));
+  --coral-fill:var(--primary-active);
+  --coral-press:#8f4a33;
+  --on-coral:var(--on-primary);
+  --fg-muted-strong:color-mix(in srgb, var(--muted) 78%, var(--ink));
+  --art-bg:var(--surface-cream-strong);
+  --field-bg:var(--canvas);
+  --shadow:0 1px 3px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+[data-theme="dark"]{
+  --bg:var(--surface-dark);
+  --fg:var(--on-dark);
+  --fg-body:var(--on-dark-body);
+  --fg-muted:var(--on-dark-soft);
+  --card:var(--surface-dark-soft);
+  --card-hover:var(--surface-dark-elevated);
+  --card-line:color-mix(in srgb, var(--on-dark) 12%, transparent);
+  --line:color-mix(in srgb, var(--on-dark) 14%, transparent);
+  --link:var(--primary);
+  --link-on-card:var(--primary);
+  --fg-muted-strong:var(--on-dark-body);
+  --art-bg:var(--surface-dark-elevated);
+  --field-bg:var(--surface-dark-soft);
+  --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+/* 深色下卡面（--surface-dark-soft）与页面底只差一档，加一圈 10% 描边把卡片框出来；
+   页脚与页面底同为 --surface-dark，靠一条 hairline 交代"从这里开始是页脚"。 */
+[data-theme="dark"] .tool-card{border-color:color-mix(in srgb, var(--on-dark) 10%, transparent)}
+[data-theme="dark"] .footer{border-top:1px solid var(--line)}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg-body);
+  font:400 16px/1.55 var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .28s ease,color .28s ease;
+}
+img,svg{max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3,h4{margin:0;font-family:var(--font-display);font-weight:400;color:var(--fg)}
+p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+::selection{background:color-mix(in srgb, var(--primary) 28%, transparent)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:var(--r-xs)}
+
+/* 图标：内联 sprite，零外部依赖（与主题的 .ic 规格一致：1.7 描边、圆头） */
+.ic,.ic-s,.ic-l{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.ic-s{width:15px;height:15px}
+.ic-l{width:22px;height:22px}
+.spike{width:20px;height:20px;flex:none;color:var(--primary)}
+[hidden]{display:none !important}
+
+/* 排版档位 */
+.display-xl{font-size:clamp(32px,4.45vw,64px);font-weight:400;line-height:1.05;letter-spacing:-1.5px;color:var(--fg)}
+.display-lg{font-size:clamp(28px,3.2vw,48px);font-weight:400;line-height:1.1;letter-spacing:-1px;color:var(--fg)}
+.serif-md{font-family:var(--font-display);font-size:20px;font-weight:400;line-height:1.45;
+  letter-spacing:-.2px;color:var(--fg)}
+.lead{font-size:18px;line-height:1.65;color:var(--fg-muted)}
+.eyebrow{font-size:12px;font-weight:500;line-height:1.4;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--fg-muted)}
+.caption{font-size:13px;font-weight:500;line-height:1.4;color:var(--fg-muted)}
+
+/* 布局骨架 */
+.wrap{max-width:var(--content-max);margin-inline:auto;padding-inline:var(--sp-lg)}
+.band{padding-block:var(--sp-section)}
+.band-hairline{border-top:1px solid var(--line)}
+.band-head{display:flex;align-items:flex-end;justify-content:space-between;
+  gap:var(--sp-lg);flex-wrap:wrap;margin-bottom:var(--sp-xl)}
+.band-head .caption{font-variant-numeric:tabular-nums}
+
+/* 按钮 · 徽标 · 胶囊 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-xs);
+  height:40px;padding:0 20px;border-radius:var(--r-md);border:1px solid transparent;
+  font:500 14px/1 var(--font-body);cursor:pointer;white-space:nowrap;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.btn-coral{background:var(--coral-fill);color:var(--on-coral)}
+.btn-coral:hover{background:var(--coral-press)}
+.btn-ghost{background:var(--bg);color:var(--fg);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--fg)}
+.btn-on-coral{background:var(--canvas);color:var(--ink)}
+.btn-on-coral:hover{background:var(--on-coral);color:var(--coral-fill)}
+.btn-sm{height:34px;padding:0 14px;font-size:13px}
+.text-link{color:var(--link);font-weight:500;font-size:14px;display:inline-flex;
+  align-items:center;gap:6px;border-bottom:1px solid transparent}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;
+  border-radius:var(--r-full);font:500 12px/1.4 var(--font-body);letter-spacing:1.5px;
+  text-transform:uppercase}
+.badge-coral{background:var(--coral-fill);color:var(--on-coral)}
+.badge-plain{background:var(--card);color:var(--fg)}
+.badge-quiet{background:color-mix(in srgb, var(--fg) 8%, transparent);color:var(--fg-muted-strong)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:var(--r-full);
+  background:var(--bg);border:1px solid var(--line);font:500 13px/1.4 var(--font-body);color:var(--fg-body)}
+.icon-btn{width:36px;height:36px;flex:none;display:inline-flex;align-items:center;
+  justify-content:center;border-radius:var(--r-full);background:var(--bg);
+  border:1px solid var(--line);color:var(--fg);transition:border-color .18s ease,color .18s ease}
+.icon-btn:hover{border-color:var(--primary);color:var(--primary)}
+
+/* ==========================================================================
+   顶栏：64px 奶白栏，品牌与主站完全一致（含全称），动作靠右
+   ========================================================================== */
+.nav{position:sticky;top:0;z-index:50;height:64px;background:var(--bg);
+  border-bottom:1px solid var(--line);transition:border-color .2s ease}
+.nav-inner{width:100%;height:100%;padding-inline:var(--sp-lg);
+  display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md)}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:500;font-size:16px;color:var(--fg);min-width:0}
+.brand-word{letter-spacing:-.2px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-actions{display:flex;align-items:center;gap:var(--sp-xs);flex:none}
+
+/* ==========================================================================
+   首屏
+   ========================================================================== */
+.hero{padding-block:72px var(--sp-xxl)}
+.hero h1{margin:var(--sp-md) 0 var(--sp-lg);max-width:20ch}
+.hero .lead{max-width:56ch}
+.hero-meta{display:flex;flex-wrap:wrap;gap:var(--sp-xs);margin-top:var(--sp-xl)}
+.hero-note{margin-top:var(--sp-lg);font-size:14px;line-height:1.7;color:var(--fg-muted-strong);
+  max-width:76ch;padding-left:14px;border-left:2px solid var(--line)}
+
+/* ==========================================================================
+   搜索条
+   ========================================================================== */
+.toolbar{display:flex;align-items:center;gap:var(--sp-md);flex-wrap:wrap;margin-bottom:var(--sp-xl)}
+.search{position:relative;display:flex;align-items:center;flex:1 1 320px;max-width:440px}
+.search > .ic{position:absolute;left:14px;color:var(--fg-muted);pointer-events:none}
+.search input{width:100%;height:46px;padding:0 44px 0 42px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:var(--field-bg);color:var(--fg);
+  font:400 15px/1 var(--font-body);-webkit-appearance:none;appearance:none;
+  transition:border-color .18s ease,box-shadow .18s ease}
+.search input::placeholder{color:var(--fg-muted)}
+.search input:hover{border-color:color-mix(in srgb, var(--fg) 24%, transparent)}
+.search input:focus{outline:none;border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent)}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.search-clear{position:absolute;right:8px;width:28px;height:28px;display:inline-flex;
+  align-items:center;justify-content:center;border-radius:var(--r-full);
+  color:var(--fg-muted);transition:color .18s ease,background-color .18s ease}
+.search-clear:hover{color:var(--fg);background:color-mix(in srgb, var(--fg) 8%, transparent)}
+.search-hint{font-size:13px;color:var(--fg-muted)}
+.result-count{font-size:13px;font-weight:500;color:var(--fg-muted-strong);margin-left:auto;
+  font-variant-numeric:tabular-nums}
+.empty{background:var(--card);border-radius:var(--r-lg);padding:var(--sp-xxl);
+  text-align:center;display:flex;flex-direction:column;gap:var(--sp-xs);align-items:center}
+.empty .serif-md{color:var(--fg)}
+
+/* ==========================================================================
+   工具卡：一种版式，全部工具共用（左线描封面 + 右文字）
+   ========================================================================== */
+.tool-list{display:grid;gap:var(--sp-lg)}
+.tool-card{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);
+  background:var(--card);border:1px solid transparent;border-radius:var(--r-lg);overflow:hidden;
+  transition:background-color .2s ease,border-color .2s ease}
+.tool-card:hover{background:var(--card-hover)}
+.cover{display:block;background:var(--art-bg);min-height:236px}
+.cover svg{display:block;width:100%;height:100%}
+.cover .ink{stroke:color-mix(in srgb, var(--fg) 20%, transparent)}
+.cover .coral{stroke:var(--primary)}
+.cover .teal{stroke:var(--accent-teal)}
+.cover .dot-teal{fill:var(--accent-teal);stroke:none}
+.cover .dot-coral{fill:var(--primary);stroke:none}
+.cover text{fill:var(--fg-muted);font:500 12px var(--font-mono)}
+.card-body{display:flex;flex-direction:column;gap:var(--sp-sm);padding:var(--sp-xl) var(--sp-xxl);
+  justify-content:center}
+.card-top{display:flex;align-items:center;gap:var(--sp-sm);flex-wrap:wrap}
+.card-upd{font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg-muted-strong)}
+.card-body h3{font-family:var(--font-display);font-size:clamp(24px,2.4vw,32px);font-weight:400;
+  line-height:1.2;letter-spacing:-.4px;color:var(--fg);transition:color .18s ease;margin-top:var(--sp-xxs)}
+.tool-card:hover h3{color:var(--link-on-card)}
+.card-body .excerpt{font-size:15px;line-height:1.65;color:var(--fg-body);max-width:62ch}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm);
+  margin-top:var(--sp-xs);flex-wrap:wrap}
+.card-meta{display:flex;flex-wrap:wrap;gap:var(--sp-md);font-size:13px;color:var(--fg-muted-strong)}
+.card-meta span{display:inline-flex;align-items:center;gap:5px}
+.tool-card .text-link{color:var(--link-on-card)}
+.tool-card .text-link .ic-s{transition:transform .18s ease}
+.tool-card:hover .text-link .ic-s{transform:translateX(3px)}
+
+/* ==========================================================================
+   珊瑚通栏 CTA（浅色面上承载白字，一律用 --coral-fill = --primary-active）
+   ========================================================================== */
+.callout{background:var(--coral-fill);color:var(--on-coral);border-radius:var(--r-lg);
+  padding:64px;display:grid;grid-template-columns:1.1fr .9fr;gap:var(--sp-xxl);align-items:center}
+.callout h2{color:var(--on-coral);margin-top:var(--sp-xs);font-family:var(--font-display);
+  font-weight:400;font-size:clamp(24px,2.6vw,36px);line-height:1.15;letter-spacing:-.5px}
+.callout .eyebrow,.callout p{color:var(--on-coral)}
+.callout p{margin-top:var(--sp-sm);font-size:16px;max-width:44ch}
+.callout-act{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-md);justify-content:flex-end}
+.callout-link{color:var(--on-coral);font-size:14px;font-weight:500;
+  border-bottom:1px solid color-mix(in srgb, var(--on-coral) 55%, transparent);padding-bottom:2px;
+  transition:border-color .18s ease}
+.callout-link:hover{border-bottom-color:var(--on-coral)}
+
+/* ==========================================================================
+   页脚：只留品牌、几个入口、版权（比主站四栏更轻）
+   ========================================================================== */
+.footer{background:var(--surface-dark);color:var(--on-dark-soft);padding-block:var(--sp-xxl)}
+.footer a{color:var(--on-dark-soft);transition:color .18s ease}
+.footer a:hover{color:var(--on-dark)}
+.footer-wrap{max-width:var(--content-max);margin-inline:auto;padding-inline:var(--sp-lg)}
+.footer-main{display:flex;align-items:center;justify-content:space-between;
+  gap:var(--sp-lg);flex-wrap:wrap}
+.footer-brand{display:inline-flex;align-items:center;gap:9px;font-family:var(--font-display);
+  font-size:18px;color:var(--on-dark);letter-spacing:-.2px;min-width:0}
+.footer-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer-links{display:flex;flex-wrap:wrap;gap:var(--sp-lg);font-size:14px}
+.footer-copy{margin-top:var(--sp-lg);padding-top:var(--sp-md);font-size:13px;
+  border-top:1px solid color-mix(in srgb, var(--on-dark) 14%, transparent);
+  display:flex;flex-wrap:wrap;gap:var(--sp-md);justify-content:space-between;align-items:center}
+.footer-visits{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  font-variant-numeric:tabular-nums;color:var(--on-dark-soft)}
+.footer-visits b{font-weight:500;color:var(--on-dark)}
+/* 脚本按 id 回填（脚本返回的键就是元素 id）；没加载到时保持占位「—」，不显示假数字 */
+
+/* ==========================================================================
+   断点
+   ========================================================================== */
+@media (max-width:900px){
+  .callout{grid-template-columns:1fr;gap:var(--sp-lg);padding:var(--sp-xl)}
+  .callout-act{justify-content:flex-start}
+  .card-body{padding:var(--sp-xl)}
+}
+@media (max-width:768px){
+  .band{padding-block:64px}
+  .hero{padding-block:48px var(--sp-xl)}
+  .tool-card{grid-template-columns:1fr}
+  .cover{min-height:0;aspect-ratio:16/9}
+  .card-body{padding:var(--sp-lg)}
+  .nav-inner{padding-inline:var(--sp-md)}
+  .result-count{margin-left:0}
+}
+@media (max-width:560px){
+  .nav-back-text{display:none}
+  .brand{font-size:15px}
+  .card-foot{flex-direction:column;align-items:flex-start;gap:var(--sp-sm)}
+  .footer-copy{flex-direction:column;align-items:flex-start;gap:var(--sp-xs)}
+  /* 三项占满一行会折出孤零零的分隔点，窄屏直接纵向排、去掉点 */
+  .footer-visits{flex-direction:column;align-items:flex-start;gap:2px}
+  .footer-visits > span[aria-hidden]{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- 图标 sprite：与主题 i-* 命名保持一致，只取本页用得到的 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-spike" viewBox="0 0 24 24"><path d="M12 2.5 13.7 9l6.5 1.7-6.5 1.7L12 19l-1.7-6.6L3.8 10.7 10.3 9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M18.6 16.4l.8 2.6 2.6.8-2.6.8-.8 2.6-.8-2.6-2.6-.8 2.6-.8z" fill="currentColor" opacity=".75"></path></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"></path></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13.5 6.5 20 12l-6.5 5.5"></path></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H5M10.5 6.5 4 12l6.5 5.5"></path></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5h6.5A3.5 3.5 0 0 1 14 8v12a3 3 0 0 0-3-3H4z"></path><path d="M20 4.5h-3.5A3.5 3.5 0 0 0 13 8"></path><path d="M20 4.5v12h-3"></path></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"></path><path d="M8 16.5v-4M12.5 16.5V7M17 16.5v-6"></path></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5.5M12 7.8v.6"></path></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 1.8"></path></symbol>
+</svg>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/" title="Sunrise.博客 | Sunrise's blog">
+      <svg class="spike" aria-hidden="true"><use href="#i-spike"></use></svg>
+      <span class="brand-word">Sunrise.博客 | Sunrise's blog</span>
+    </a>
+    <div class="nav-actions">
+      <a class="btn btn-ghost btn-sm" href="/" aria-label="返回博客">
+        <svg class="ic-s" aria-hidden="true"><use href="#i-left"></use></svg>
+        <span class="nav-back-text">返回博客</span>
+      </a>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="切换主题" title="切换主题">
+        <svg class="ic" aria-hidden="true"><use id="theme-icon" href="#i-moon" xlink:href="#i-moon"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1 首屏 -->
+  <section class="hero wrap">
+    <p class="eyebrow">Tools · 小工具</p>
+    <h1 class="display-xl">自己写的小工具，<br>顺手就用了。</h1>
+    <p class="lead">都是为了解决某个具体问题才动手写的，打开网页就能用。</p>
+    <div class="hero-meta">
+      <span class="pill" id="tool-count">1 个工具</span>
+      <span class="pill">无需注册</span>
+      <span class="pill">打开即用</span>
+      <span class="pill">数据不进别人的库</span>
+    </div>
+    <p class="hero-note">工具是写给自己用的，所以没写说明书——打开页面，顶上就写了怎么用。</p>
+  </section>
+
+  <!-- 2 工具列表 -->
+  <section class="band band-hairline" aria-labelledby="tools-title">
+    <div class="wrap">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">All tools · 全部工具</p>
+          <h2 class="display-lg" id="tools-title" style="margin-top:var(--sp-xs)">每个页面，各管一件事</h2>
+        </div>
+        <p class="caption" id="updated" aria-live="polite">最近更新 · 读取中…</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="q" type="search" placeholder="搜工具名、功能或关键词…" aria-label="搜索工具"
+                 autocomplete="off" spellcheck="false">
+          <button type="button" class="search-clear" id="q-clear" aria-label="清空搜索" hidden>
+            <svg class="ic-s" aria-hidden="true"><use href="#i-close"></use></svg>
+          </button>
+        </div>
+        <p class="result-count" id="count" aria-live="polite"></p>
+      </div>
+
+      <div class="tool-list" id="tool-list">
+
+        <a class="tool-card" href="/tool/CEQS/" data-src="/tool/CEQS/"
+           data-keywords="化学 方程式 速查 高中 反应式 离子式 现象 双线桥 单线桥 电子转移 教材 页码 检索 CEQS chemistry equation">
+          <span class="cover">
+            <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="化学结构线描：六元环与锥形瓶之间用双线桥标出电子转移">
+              <g class="ink" stroke-width="1" opacity=".5">
+                <path d="M0 76H560M0 152H560M0 228H560"></path>
+                <path d="M120 0V300M240 0V300M360 0V300M480 0V300"></path>
+              </g>
+              <g fill="none" stroke-width="1.6" stroke-linejoin="round">
+                <path class="coral" d="M200 104 241.6 128V176L200 200 158.4 176V128Z"></path>
+                <circle class="coral" cx="200" cy="152" r="26" opacity=".5"></circle>
+                <path class="teal" d="M372 88V126L330 216H430L388 126V88"></path>
+                <path class="teal" d="M364 88h32" opacity=".7"></path>
+                <path class="teal" d="M346 180h68" opacity=".45"></path>
+                <path class="coral" d="M200 104V52h180V78"></path>
+                <path class="coral" d="M374 70l6 8 6-8"></path>
+                <path class="teal" d="M380 216v50H200v-58"></path>
+                <path class="teal" d="M194 214l6-8 6 8"></path>
+              </g>
+              <circle class="dot-teal" cx="241.6" cy="128" r="4"></circle>
+              <circle class="dot-coral" cx="200" cy="104" r="4"></circle>
+              <circle class="dot-coral" cx="388" cy="126" r="4"></circle>
+              <text class="coral-t" x="290" y="42" text-anchor="middle">失去 2e⁻</text>
+              <text class="teal-t" x="290" y="256" text-anchor="middle">得到 2e⁻</text>
+            </svg>
+          </span>
+          <div class="card-body">
+            <div class="card-top">
+              <span class="badge badge-coral">内容最全</span>
+              <span class="card-upd" hidden></span>
+            </div>
+            <h3>化学方程式速查</h3>
+            <p class="excerpt">高中化学五本教材的方程式检索库：反应式、离子式、反应现象都在一张表里，双线桥 / 单线桥可以随时切出来看电子转移，每条还标了教材出处和页码。手机能开，桌面端更好用。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span><svg class="ic-s" aria-hidden="true"><use href="#i-book"></use></svg>1402 条反应</span>
+                <span><svg class="ic-s" aria-hidden="true"><use href="#i-chart"></use></svg>单 / 双线桥</span>
+                <span><svg class="ic-s" aria-hidden="true"><use href="#i-info"></use></svg>教材页码</span>
+              </div>
+              <span class="text-link">打开工具<svg class="ic-s" aria-hidden="true"><use href="#i-right"></use></svg></span>
+            </div>
+          </div>
+        </a>
+
+      </div>
+
+      <div class="empty" id="empty" hidden>
+        <p class="serif-md">没有匹配的工具</p>
+        <p class="caption">换个词试试，或者去留言说你需要什么。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 珊瑚通栏 -->
+  <section class="band" style="padding-top:0">
+    <div class="wrap">
+      <div class="callout">
+        <div>
+          <p class="eyebrow">Feedback · 想要什么</p>
+          <h2>你缺的那个工具，也许我能写</h2>
+          <p>我写东西一向是「自己缺什么写什么」。要是你正好在找某个小玩意儿——课程表、成绩折算、文本处理、图片压缩——留言说一声，说不定下一个就做它。</p>
+        </div>
+        <div class="callout-act">
+          <a class="btn btn-on-coral" href="/post/feedback/">
+            去留言
+            <svg class="ic-s" aria-hidden="true"><use href="#i-right"></use></svg>
+          </a>
+          <a class="callout-link" href="mailto:sunrise@wowtang.top">或直接发邮件</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-wrap">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <svg class="spike" aria-hidden="true"><use href="#i-spike"></use></svg>
+        <span>Sunrise.博客 | Sunrise's blog</span>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="/">首页</a>
+        <a href="/post/">博客</a>
+        <a href="/feed.xml">RSS</a>
+        <a href="/post/about/">关于</a>
+      </nav>
+    </div>
+    <div class="footer-copy">
+      <span>© <span id="yr">2026</span> · Sunrise. · 本页工具均为本人开发，可自由使用</span>
+      <span class="footer-visits">
+        <span>本站总访问 <b id="busuanzi_site_pv">—</b> 次</span>
+        <span aria-hidden="true">·</span>
+        <span>访客 <b id="busuanzi_site_uv">—</b> 人</span>
+        <span aria-hidden="true">·</span>
+        <span>本页 <b id="busuanzi_page_pv">—</b> 次</span>
+      </span>
+      <span>Theme Claude</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /* ---------- 主题：三档循环，与站点共用 claude-theme 偏好 ---------- */
+  var root = document.documentElement;
+  var KEY = 'claude-theme';
+  var order = ['auto', 'light', 'dark'];
+
+  function resolve(mode) {
+    if (mode === 'auto') {
+      var h = new Date().getHours();
+      return (h >= 6 && h < 18) ? 'light' : 'dark';
+    }
+    return mode;
+  }
+  function paint(mode) {
+    var t = resolve(mode);
+    root.setAttribute('data-theme', t);
+    root.dataset.themePref = mode;
+    var use = document.getElementById('theme-icon');
+    if (use) {
+      var id = t === 'dark' ? '#i-sun' : '#i-moon';
+      use.setAttribute('href', id);
+      use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', id);
+    }
+  }
+
+  var pref = 'auto';
+  try { pref = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
+  paint(pref);
+
+  var btn = document.getElementById('theme-btn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var cur = root.dataset.themePref || 'auto';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+      paint(next);
+    });
+  }
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* ---------- 搜索 ---------- */
+  var cards = [].slice.call(document.querySelectorAll('.tool-card'));
+  var input = document.getElementById('q');
+  var clear = document.getElementById('q-clear');
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+
+  /* 顶部胶囊的工具数按实际卡片算，加/删卡片不用改文案 */
+  document.getElementById('tool-count').textContent = cards.length + ' 个工具';
+
+  function applyFilter() {
+    var q = (input.value || '').trim().toLowerCase();
+    var hit = 0;
+    cards.forEach(function (card) {
+      var hay = ((card.dataset.keywords || '') + ' ' + card.textContent).toLowerCase();
+      var show = !q || hay.indexOf(q) > -1;
+      card.hidden = !show;
+      if (show) hit++;
+    });
+    count.textContent = q ? '找到 ' + hit + ' 个' : '共 ' + hit + ' 个工具';
+    empty.hidden = hit !== 0;
+    clear.hidden = !q;
+  }
+  if (input) {
+    input.addEventListener('input', applyFilter);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { input.value = ''; applyFilter(); input.blur(); }
+    });
+    clear.addEventListener('click', function () { input.value = ''; applyFilter(); input.focus(); });
+    /* 斜杠快速定位搜索框 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '/' && document.activeElement !== input &&
+          !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+        e.preventDefault(); input.focus();
+      }
+    });
+    applyFilter();
+  }
+
+  /* ---------- 最近更新：读各工具页的 Last-Modified，取最大值 ----------
+     同源 HEAD 请求只拿响应头，不下载正文。读不到（离线 / 头被剥掉）时
+     退回到本页面自身的最后修改时间，不会显示成固定写死的日期。 */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(d) { return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()); }
+  var updated = document.getElementById('updated');
+
+  function setUpdated(text) {
+    updated.textContent = text ? '最近更新 · ' + text : '工具在陆续加';
+  }
+
+  var requests = Promise.all(cards.map(function (card) {
+    var src = card.getAttribute('data-src');
+    if (!src || !window.fetch || location.protocol === 'file:') return Promise.resolve(null);
+    return fetch(src, { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) {
+        var lm = r.headers.get('last-modified');
+        return lm ? { card: card, date: new Date(lm) } : null;
+      })
+      .catch(function () { return null; });
+  }));
+
+  /* 请求挂住时不至于一直停在"读取中"，1.8 秒后走兜底 */
+  var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 1800); });
+
+  Promise.race([requests, timeout]).then(function (res) {
+    var got = (res || []).filter(function (o) { return o && !isNaN(o.date); });
+    if (got.length) {
+      got.forEach(function (o) {
+        var el = o.card.querySelector('.card-upd');
+        if (el) { el.textContent = '更新于 ' + fmt(o.date); el.hidden = false; }
+      });
+      var max = new Date(Math.max.apply(null, got.map(function (o) { return o.date.getTime(); })));
+      setUpdated(fmt(max));
+    } else {
+      var d = new Date(document.lastModified);
+      setUpdated(isNaN(d) ? null : fmt(d));
+    }
+  });
+})();
+</script>
+
+<script defer src="https://cdn.busuanzi.cc/busuanzi/3.6.9/busuanzi.min.js"></script>
+
+</body>
+</html>
