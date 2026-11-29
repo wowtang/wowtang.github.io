@@ -1,155 +1,354 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   检查脚本 B · 原版 Twikoo 后台
-   用法：在博客页登录后台 → 打开管理面板（确保 .tk-admin 可见）→ 粘进 Console → 回车。
-        评论 / 配置 / 导入 / 导出 四个 tab 各跑一次（每次先切过去等 800ms）。
-   输出：与 check-product.js 完全同构的 JSON，可直接 __cmCompare 对比。
-   契约来源：twikoo@1.7.15 dist/twikoo.min.js 实际内容。
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════════════════════
+   B · 原版后台全量采集（博客文章页，不装任何东西）— 只跑一次
+   用法：打开文章页 → 昵称填暗号（设了 HIDE_ADMIN_CRYPT 才需要）→ 点齿轮输密码进后台
+        → F12 Console → 粘贴整段 → 回车
+   采集：环境 / 基线纯度 / CSS（令牌·裸值·规则）/ 面板底噪 / 四个 tab 逐页扫描
+        / 组件状态 / 对比度 / 盒模型溢出 / 事件 / 配置契约 / 评论字段 / 接口 / 诊断
+   交代：脚本会自点四个 tab 各采一次再切回；只发 GET，不写数据。
+   输出：① 剪贴板 = 精简摘要 ② 下载 cm-B-full.json ③ 控制台 CM-B2|…|ENDB */
 (async () => {
-  const CFG = ['SITE_NAME', 'SITE_URL', 'CORS_ALLOW_ORIGIN', 'BLOGGER_NICK', 'BLOGGER_EMAIL', 'COMMENT_PAGE_SIZE', 'MASTER_TAG', 'COMMENT_BG_IMG', 'GRAVATAR_CDN', 'DEFAULT_GRAVATAR', 'COMMENT_PLACEHOLDER', 'SHOW_ORDER', 'SHOW_DISLIKE', 'DISPLAYED_FIELDS', 'REQUIRED_FIELDS', 'HIDE_ADMIN_CRYPT', 'QQ_API_KEY', 'IMAGE_CDN', 'IMAGE_CDN_URL', 'IMAGE_CDN_TOKEN', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_ENDPOINT', 'S3_FORCE_PATH_STYLE', 'S3_CDN_URL', 'S3_PATH_PREFIX', 'NSFW_API_URL', 'NSFW_THRESHOLD', 'SHOW_EMOTION', 'EMOTION_CDN', 'HIGHLIGHT', 'HIGHLIGHT_THEME', 'HIGHLIGHT_PLUGIN', 'LIGHTBOX', 'SHOW_UA', 'SHOW_REGION', 'AKISMET_KEY', 'QCLOUD_SECRET_ID', 'QCLOUD_SECRET_KEY', 'QCLOUD_CMS_BIZTYPE', 'LIMIT_PER_MINUTE', 'LIMIT_PER_MINUTE_ALL', 'LIMIT_LENGTH', 'FORBIDDEN_WORDS', 'BLOCKED_WORDS', 'NOTIFY_SPAM', 'LLM_API_KEY', 'LLM_API_ENDPOINT', 'LLM_MODEL', 'LLM_SPAM_PROMPT', 'LLM_MAX_RETRIES', 'CAPTCHA_PROVIDER', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY', 'GEETEST_CAPTCHA_ID', 'GEETEST_CAPTCHA_KEY', 'CAP_API_ENDPOINT', 'CAP_SECRET_KEY', 'PUSHOO_CHANNEL', 'PUSHOO_TOKEN', 'SC_MAIL_NOTIFY', 'SENDER_EMAIL', 'SENDER_NAME', 'SMTP_SERVICE', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'MAIL_SUBJECT', 'MAIL_TEMPLATE', 'MAIL_SUBJECT_ADMIN', 'MAIL_TEMPLATE_ADMIN'];
-  const GROUPS = ['COMMON', 'PLUGIN', 'PRIVACY', 'SPAM', 'CAPTCHA', 'IM', 'MAIL'];
-  const FIELDS = ['id', 'url', 'nick', 'mail', 'mailMd5', 'link', 'ua', 'ip', 'ipRegion', 'os', 'browser', 'avatar', 'gravatar', 'created', 'updated', 'content', 'isSpam', 'top', 'like', 'dislike', 'pid', 'rid'];
-  const EVENTS = ['GET_CONFIG', 'GET_PASSWORD_STATUS', 'SET_PASSWORD', 'GET_FUNC_VERSION', 'COMMENT_GET', 'COMMENT_SUBMIT', 'COMMENT_LIKE', 'GET_COMMENTS_COUNT', 'GET_RECENT_COMMENTS', 'UPLOAD_IMAGE', 'GET_QQ_NICK', 'COMMENT_GET_FOR_ADMIN', 'COMMENT_SET_FOR_ADMIN', 'COMMENT_DELETE_FOR_ADMIN', 'COMMENT_EXPORT_FOR_ADMIN', 'COMMENT_IMPORT_FOR_ADMIN', 'GET_CONFIG_FOR_ADMIN', 'SET_CONFIG', 'COMMENT_DELETE_FOR_USER'];
-  const NODES = [
-    ['管理面板 .tk-admin', '.tk-admin'], ['标签栏 .tk-tab', '.tk-tab'],
-    ['评论列表 .tk-admin-comment-list', '.tk-admin-comment-list'], ['评论行 .tk-admin-comment-item', '.tk-admin-comment-item'],
-    ['评论元信息 .tk-admin-comment-meta', '.tk-admin-comment-meta'],
-    ['筛选-关键词 .tk-admin-comment-filter-keyword', '.tk-admin-comment-filter-keyword'],
-    ['筛选-类型 .tk-admin-comment-filter-type', '.tk-admin-comment-filter-type'],
-    ['行操作组 .tk-admin-actions', '.tk-admin-actions'],
-    ['配置容器 .tk-admin-config-groups', '.tk-admin-config-groups'], ['配置分组 .tk-admin-config-group', '.tk-admin-config-group'],
-    ['配置行 .tk-admin-config-item', '.tk-admin-config-item'], ['配置输入 .tk-admin-config-input', '.tk-admin-config-input'],
-    ['配置保存区 .tk-admin-config-actions', '.tk-admin-config-actions'], ['邮件测试 .tk-admin-config-email-test', '.tk-admin-config-email-test'],
-    ['导入块 .tk-admin-import', '.tk-admin-import'], ['导入文件框 input[type=file]', '.tk-admin-import input[type=file]'],
-    ['导出块 .tk-admin-export', '.tk-admin-export'], ['关闭按钮 .tk-admin-close', '.tk-admin-close'],
-  ];
-  /* 原版特征：产物页里被重写过的东西，这里检查「是否还是原生形态」 */
-  const NATIVE = [
-    ['遮罩容器 .tk-admin-container', '.tk-admin-container'],
-    ['版本/警告条 .tk-admin-warn', '.tk-admin-warn'],
-    ['配置分组滚动区 .tk-admin-config-groups', '.tk-admin-config-groups'],
-    ['配置项标题 .tk-admin-config-title', '.tk-admin-config-title'],
-    ['配置项说明 .tk-admin-config-desc', '.tk-admin-config-desc'],
-    ['安全告警 .tk-admin-security-alert-message', '.tk-admin-security-alert-message'],
-  ];
-  /* 判定「这页是否已被自定义主题改造」——被改造过就不是干净基线 */
-  const PATCHED = [['自定义下拉 .custom-select', '.custom-select'], ['自定义开关 .ios-toggle', '.ios-toggle'], ['概览卡片 .config-card', '.config-card'], ['详情弹层 .detail-overlay', '.detail-overlay'], ['侧栏 .sidebar', '.sidebar']];
+  const $$ = (s, r) => [...((r || document).querySelectorAll(s))];
+  const $ = (s, r) => (r || document).querySelector(s);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const QT = [34, 96, 39].map(c => String.fromCharCode(c));
+  const cl = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n || 40);
+  const rd = v => Math.round(v || 0);
 
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const tx = (el, n = 26) => (el ? (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  const R = { side: 'B', at: new Date().toISOString(), pages: [], err: [], diag: [] };
+  const push = (lv, k, v) => R.diag.push([lv, k, v]);
 
-  const root = $('#twikoo .tk-admin-container') || $('#twikoo') || document;
-  if (!root.querySelector('.tk-admin')) {
-    const msg = '未检测到管理面板：请先登录并打开 Twikoo 后台（.tk-admin 不存在），或等 800ms 后重跑';
-    console.warn('B · 原版检查：' + msg);
-    return { 脚本: 'B-原版', 错误: msg };
-  }
+  /* ══ 1. 环境 ══════════════════════════════════════════════════════════════ */
+  const ENV = (document.documentElement.innerHTML.match(/envId\s*[:=]\s*['"]([^'"]+)['"]/) || [])[1]
+    || 'https://twikoo.vercel.wowtang.top/';
+  const TK = localStorage.getItem('twikoo-access-token') || '';
+  const post = (e, p) => fetch(ENV, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ event: e, accessToken: TK, envId: ENV }, p || {}))
+  }).then(r => r.json());
 
-  const vd = (() => {
-    const o = { settings: null, comments: null };
-    const seen = new Set();
-    const scan = (v, d) => {
-      if (!v || typeof v !== 'object' || d > 12 || seen.has(v)) return;
-      seen.add(v);
-      if (!o.settings && Array.isArray(v.settings)) o.settings = v.settings;
-      if (!o.comments && Array.isArray(v.comments) && v.comments.length) o.comments = v.comments;
-      (v.$children || []).forEach(c => scan(c, d + 1));
-    };
-    $$('#twikoo, .twikoo').forEach(el => { if (el.__vue__) scan(el.__vue__, 0); });
-    return o;
+  R.env = {
+    url: location.href.slice(0, 150), title: cl(document.title, 40),
+    vp: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio,
+    theme: document.documentElement.dataset.theme || '-',
+    themePref: document.documentElement.dataset.themePref || '-',
+    savedTheme: localStorage.getItem('liushen-theme') || '-',
+    bodyClass: cl(document.body.className, 70),
+    docOverX: document.documentElement.scrollWidth - innerWidth,
+    allNodes: document.querySelectorAll('*').length,
+    c: {
+      管理面板: $$('.tk-admin').length, 评论行: $$('.tk-admin-comment-item').length,
+      配置行: $$('.tk-admin-config-item').length, 配置组: $$('.tk-admin-config-group').length,
+      el节点: $$('[class*="el-"]').length, el输入: $$('input.el-input__inner').length,
+      el开关: $$('.el-switch').length, el下拉: $$('.el-select').length,
+      tk节点: $$('[class*="tk-"]').length, fa图标: $$('i[class*="fa-"]').length,
+      内联style: $$('[style]').length, 弹层: $$('.el-dialog, .el-message-box').length
+    }
+  };
+
+  /* ══ 2. 基线纯度：出现这些类说明此页已装产物壳层 ═════════════════════════ */
+  const TRACE = [['登录卡', '.custom-login'], ['侧栏', '.sidebar'], ['顶栏', '.topbar'], ['自定义下拉', '.custom-select'],
+  ['自定义开关', '.ios-toggle'], ['详情弹层', '.detail-overlay'], ['概览卡', '.config-card'], ['导航项', '.nav-item, .nav-sub-item']];
+  R.trace = TRACE.map(([k, s]) => [k, $$(s).length]).filter(x => x[1] > 0);
+  R.pure = R.trace.length ? 0 : 1;
+
+  /* ══ 3. CSS 审计 ═════════════════════════════════════════════════════════ */
+  const sheets = (() => {
+    let rules = 0, cross = 0, own = 0, third = 0;
+    for (const s of document.styleSheets) {
+      try { rules += s.cssRules.length; } catch (e) { cross++; continue; }
+      s.href ? third++ : own++;
+    }
+    return { n: document.styleSheets.length, own, third, cross, rules };
   })();
 
-  const 功能 = NODES.map(([名, sel]) => { const h = $$(sel, root); return { 项: 名, 存在: h.length > 0, 数量: h.length }; });
-  const 原版特征 = NATIVE.map(([名, sel]) => { const h = $$(sel, root); return { 项: 名, 存在: h.length > 0, 数量: h.length }; });
-  const 已被改造 = PATCHED.filter(([, sel]) => $(sel)).map(([名]) => 名);
-
-  const cfgVue = vd.settings ? vd.settings.flatMap(g => (g.items || []).map(it => ({
-    键: it.key, 组: g.name, 说明: String(it.desc || '').slice(0, 30),
-    值: it.value == null ? '' : String(it.value), 选项: !!it.options,
-  }))) : [];
-  const cfgDom = $$('.tk-admin-config-item', root).map(it => ({
-    键: '', 组: '', 说明: tx($('.tk-admin-config-title', it)),
-    值: ($('input, textarea', it) || {}).value || '', 选项: !!$('select', it),
-  }));
-  const cfgNow = cfgVue.length ? cfgVue : cfgDom;
-  const keys = new Set(cfgNow.map(c => c.键).filter(Boolean));
-  const 配置 = CFG.map(k => {
-    const it = cfgNow.find(c => c.键 === k);
-    return { 键: k, 存在: cfgVue.length ? keys.has(k) : null, 组: it ? it.组 : '', 值: it ? String(it.值).slice(0, 24) : '' };
-  });
-  const 多出 = cfgVue.length ? cfgNow.filter(c => c.键 && !CFG.includes(c.键)).map(c => c.键) : [];
-
-  const c0 = vd.comments && vd.comments[0];
-  const 字段 = FIELDS.map(f => ({
-    字段: f, 存在: c0 ? Object.prototype.hasOwnProperty.call(c0, f) : null,
-    样例: c0 && c0[f] != null ? String(c0[f]).slice(0, 18) : '',
-  }));
-
-  const enginUrl = $$('script').map(s => s.src).filter(u => /twikoo/i.test(u))[0]
-    || performance.getEntriesByType('resource').map(e => e.name).filter(n => /twikoo.*\.js/i.test(n))[0] || '';
-  let engin = '';
-  try { if (enginUrl) engin = await (await fetch(enginUrl, { cache: 'force-cache' })).text(); } catch (e) { /* 跨域或离线 */ }
-  const ver = (enginUrl.match(/(\d+\.\d+\.\d+)/) || engin.match(/version:"(\d+\.\d+\.\d+)"/) || [])[1] || '';
-  const 接口 = EVENTS.map(ev => ({ 事件: ev, 存在: engin ? engin.includes('"' + ev + '"') : null }));
-
-  /* 原版 CSS 基线：配置行应为 30% / 70% 两列，被改写则说明有外部样式介入 */
-  const ci = $('.tk-admin-config-item', root);
-  const cols = ci ? getComputedStyle(ci).gridTemplateColumns : '';
-  const ratio = ci ? (() => {
-    const r = ci.getBoundingClientRect(), w = r.width || 1;
-    const first = parseFloat(cols) || 0;
-    return Math.round(first / w * 100) + '%';
-  })() : '';
-
-  const 异常 = [];
-  const miss = 功能.filter(f => !f.存在).map(f => f.项);
-  if (miss.length) 异常.push({ 级别: '中', 项: '该 tab 下节点缺失', 说明: miss.join('；') + '（切 tab 后重跑，或版本差异）' });
-  if (已被改造.length) 异常.push({ 级别: '高', 项: '此页不是干净原版', 说明: '检测到自定义类：' + 已被改造.join(',') + ' → 对比基线已被污染，换一个未改造的页面采集' });
-  if (cfgVue.length && cfgNow.length !== CFG.length) 异常.push({ 级别: '中', 项: '配置项数量不符', 说明: '实际 ' + cfgNow.length + ' / 契约 ' + CFG.length });
-  if (多出.length) 异常.push({ 级别: '中', 项: '契约外配置键', 说明: 多出.join(',') });
-  if (!cfgVue.length) 异常.push({ 级别: '提示', 项: '未取到 Vue settings', 说明: '退回 DOM（' + cfgDom.length + ' 行），配置键无法 key 级核对' });
-  if (!engin) 异常.push({ 级别: '提示', 项: '引擎源码不可读', 说明: (enginUrl || '未发现 twikoo.min.js') + ' → 接口存在性标记为 null' });
-  if (engin && 接口.some(e => !e.存在)) 异常.push({ 级别: '高', 项: '引擎缺接口', 说明: 接口.filter(e => !e.存在).map(e => e.事件).join(',') });
-  if (ci && 原版特征[3].存在 && cols && Math.abs(parseFloat(cols) / (ci.getBoundingClientRect().width || 1) - 0.3) > 0.06)
-    异常.push({ 级别: '提示', 项: '配置列宽偏离原版', 说明: '首列 ' + ratio + '，原版 30% → 有外部样式覆盖' });
-  const warn = $('.tk-admin-warn', root);
-  if (warn) 异常.push({ 级别: '提示', 项: '面板警告条', 说明: tx(warn, 70) });
-
-  const 结果 = {
-    脚本: 'B-原版', 时间: new Date().toISOString(), 地址: location.href,
-    环境: { 引擎版本: ver, 引擎地址: enginUrl, 主题: document.documentElement.dataset.theme || '', 视口: innerWidth + 'x' + innerHeight, 配置列宽: cols, 首列占比: ratio },
-    壳层: [], 功能, 原版特征, 已被改造,
-    配置_汇总: { 来源: cfgVue.length ? 'Vue settings（key 级）' : 'DOM（仅计数）', 实际: cfgNow.length, 契约: CFG.length, 分组数: $$('.tk-admin-config-group', root).length, 分组契约: GROUPS.length, 多出 },
-    配置, 字段_来源: c0 ? '评论对象 keys' : '未取到（存在=null）', 字段, 接口, 异常,
-    摘要: { 检测项: 功能.length + 原版特征.length + 配置.length + 字段.length + 接口.length, 缺失: miss.length + 接口.filter(e => e.存在 === false).length, 异常: 异常.length },
-  };
-
-  window.__CM_CHECK__ = 结果;
-  window.__cmSave = n => { const b = new Blob([JSON.stringify(结果, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = n || 'check-B-原版.json'; a.click(); return a.download; };
-  window.__cmCompare = other => {
-    const A = 结果, B = typeof other === 'string' ? JSON.parse(other) : other;
-    const key = { 功能: '项', 配置: '键', 字段: '字段', 接口: '事件' }, rows = [];
-    for (const sec in key) {
-      const k = key[sec], a = A[sec] || [], b = B[sec] || [];
-      if (!a.length || !b.length) continue;
-      a.forEach(x => { const y = b.find(z => z[k] === x[k]); if (!y) rows.push({ 区: sec, 项: x[k], 本页: x.存在, 另一份: '缺' }); else if (y.存在 !== x.存在) rows.push({ 区: sec, 项: x[k], 本页: x.存在, 另一份: y.存在 }); });
-      b.forEach(y => { if (!a.some(x => x[k] === y[k])) rows.push({ 区: sec, 项: y[k], 本页: '缺', 另一份: y.存在 }); });
+  /* 主题自有样式表 = 同源且非 CDN（排除 FontAwesome / Twikoo 自带） */
+  const ownSheets = [];
+  for (const s of document.styleSheets) {
+    let rs; try { rs = s.cssRules; } catch (e) { continue; }
+    if (/fontawesome|twikoo/i.test(s.href || '')) continue;
+    if (!rs.length) continue;
+    ownSheets.push(s);
+  }
+  const tokens = (() => {
+    const root = getComputedStyle(document.documentElement), def = {};
+    for (let i = 0; i < root.length; i++) {
+      const k = root.item(i);
+      if (k && k.indexOf('--') === 0) def[k] = root.getPropertyValue(k).trim();
     }
-    console.table(rows);
-    return rows.length ? rows : '两份结果一致';
+    const use = {};
+    const scan = rs => {
+      for (const r of rs) {
+        const m = (r.cssText || '').match(/var\(\s*--[\w-]+/g);
+        if (m) for (const x of m) { const k = x.replace(/var\(\s*/, ''); use[k] = (use[k] || 0) + 1; }
+        if (r.cssRules && r.cssRules.length) scan(r.cssRules);
+      }
+    };
+    for (const s of ownSheets) { let rs; try { rs = s.cssRules; } catch (e) { continue; } scan(rs); }
+    const own = k => !/^--(el|vscode|fa|tk)-/.test(k);
+    const arr = Object.keys(def).filter(own).map(k => ({ k: k, v: def[k].slice(0, 26), n: use[k] || 0, idle: (use[k] || 0) === 0 ? 1 : 0 })).sort((a, b) => a.n - b.n);
+    return { total: arr.length, idle: arr.filter(x => x.idle).map(x => x.k), list: arr.slice(0, 60) };
+  })();
+  const raw = (() => {
+    const isColor = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i;
+    const sizeProp = /^(width|height|padding|margin|gap|font-size|border-radius)/;
+    const ONLY4 = /^(1|2|4|8|12|16|20|24|28|32|36|40|44|48|56|64|72|80|96|120|160|200|240|256|320|360|400|480|560|720|760|900|960|1060|1080|1200|1400)$/;
+    const color = [], size = [];
+    const walk = rs => {
+      for (const r of rs) {
+        if (r.selectorText && r.style) {
+          for (let i = 0; i < r.style.length; i++) {
+            const p = r.style.item(i), v = r.style.getPropertyValue(p);
+            if (p.indexOf('--') === 0) continue;                 // 令牌定义不算裸值
+            if (isColor.test(v) && !/shadow/.test(p)) color.push([cl(r.selectorText, 46), p, cl(v, 30)]);
+            else if (sizeProp.test(p) && /(^|\s)\d{2,4}px/.test(v) && !ONLY4.test((v.match(/\b(\d{2,4})px/) || [])[1] || ''))
+              size.push([cl(r.selectorText, 46), p, cl(v, 30)]);
+          }
+        }
+        if (r.cssRules && r.cssRules.length) walk(r.cssRules);
+      }
+    };
+    for (const s of ownSheets) {
+      let rs; try { rs = s.cssRules; } catch (e) { continue; }
+      walk(rs);
+    }
+    return { 色值: color.length, 色值去重: new Set(color.map(x => x[2])).size, 非4倍尺寸: size.length, 尺寸去重: new Set(size.map(x => x[1] + x[2])).size, 色值样例: color.slice(0, 20), 尺寸样例: size.slice(0, 20) };
+  })();
+  R.css = { sheets: sheets, tokens: { total: tokens.total, idle: tokens.idle, list: tokens.list }, raw: raw };
+
+  /* ══ 4. 面板底噪：原版 30/70 栅格是否被外部样式接管 ══════════════════════ */
+  const row = $('.tk-admin-config-item');
+  if (row && row.children.length >= 2) {
+    const a = row.children[0].getBoundingClientRect().width, b = row.children[1].getBoundingClientRect().width;
+    const p = a + b > 0 ? Math.round(a / (a + b) * 100) : 0;
+    R.grid = { left: p, grid: getComputedStyle(row).gridTemplateColumns.slice(0, 48), ok: p >= 28 && p <= 32 ? 1 : 0 };
+  }
+  R.tkTab = $$('.tk-tab > *').map((el, i) => ({ i: i, t: cl(el.textContent, 10), on: (el.classList.contains('tk-active') || el.classList.contains('active')) ? 1 : 0 }));
+
+  /* ══ 5. 采集工具 ═════════════════════════════════════════════════════════ */
+  const sigOf = (root, cap) => {
+    const out = [];
+    const walk = (el, d) => {
+      if (d > 7 || out.length >= (cap || 220)) return;
+      const r = el.getBoundingClientRect();
+      const c = typeof el.className === 'string' ? cl(el.className, 30).split(' ').slice(0, 3).join('.') : '';
+      if (el.id || c) out.push(d + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (c ? '.' + c : '') + '@' + rd(r.width) + 'x' + rd(r.height) + (el.children.length > 1 ? '+' + el.children.length : ''));
+      for (const ch of el.children) { const T = ch.tagName; if (T === 'SCRIPT' || T === 'STYLE' || T === 'LINK') continue; walk(ch, d + 1); }
+    };
+    if (root) walk(root, 0);
+    return out;
+  };
+  const BOXES = [['管理面板', '.tk-admin'], ['配置容器', '.tk-admin-config-groups'], ['评论列表', '.tk-admin-comment-list'], ['评论容器', '#twikoo, #tcomment']];
+  const boxes = () => {
+    const o = {};
+    BOXES.forEach(([k, s]) => {
+      const el = $(s); if (!el) return;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      o[k] = rd(r.width) + 'x' + rd(r.height) + (cs.maxWidth !== 'none' ? '/max' + cs.maxWidth : '');
+    });
+    return o;
+  };
+  const prgb = c => { const m = String(c || '').match(/[\d.]+/g); return m ? { r: +m[0], g: +m[1], b: +m[2], a: m.length > 3 ? +m[3] : 1 } : null; };
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const bgOf = el => {
+    const L = []; let n = el;
+    while (n && n.nodeType === 1) {
+      const c = prgb(getComputedStyle(n).backgroundColor);
+      if (c && c.a > 0) { L.push(c); if (c.a >= 1) break; }
+      n = n.parentElement;
+    }
+    let b = { r: 255, g: 255, b: 255 };
+    for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; b = { r: x.r * x.a + b.r * (1 - x.a), g: x.g * x.a + b.g * (1 - x.a), b: x.b * x.a + b.b * (1 - x.a) }; }
+    return b;
+  };
+  const contrast = cap => {
+    const bad = []; let seen = 0;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let t;
+    while ((t = w.nextNode()) && seen < (cap || 600)) {
+      const s = cl(t.nodeValue, 60); if (!s) continue;
+      const el = t.parentElement;
+      if (!el || !el.getClientRects().length) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName)) continue;
+      seen++;
+      const cs = getComputedStyle(el), fg = prgb(cs.color);
+      if (!fg) continue;
+      const L1 = lum(fg), L2 = lum(bgOf(el));
+      const ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+      const px = parseFloat(cs.fontSize) || 0, bold = +cs.fontWeight >= 700;
+      const need = (px >= 24 || (bold && px >= 18.66)) ? 3 : 4.5;
+      if (ratio < need) bad.push([cl(t.nodeValue, 18), cl(el.className, 22), cs.fontSize, +ratio.toFixed(2), need]);
+    }
+    return bad;
+  };
+  const a11yOf = () => {
+    const f = $$('a[href],button,input,select,textarea,[tabindex]').filter(el => el.getClientRects().length);
+    return { n: f.length, noName: f.filter(el => !cl(el.innerText, 40) && !el.getAttribute('aria-label') && !el.getAttribute('title')).length, posTab: f.filter(el => +(el.getAttribute('tabindex') || 0) > 0).length };
+  };
+  const STATE = /(^|-)(active|open|selected|is-checked|checked|disabled|show|copied|expanded|on|is-reverse|hidden|loading|hover)($|-)/;
+  const CTL = 'button,[role="button"],input,select,textarea,.el-button,.el-switch,.el-input__inner,.tk-admin-comment-item,.tk-admin-actions button,.tk-tab > *';
+  const statesOf = () => {
+    const m = {}, els = $$(CTL);
+    els.forEach(el => {
+      const st = [...el.classList].filter(c => STATE.test(c)).join('.');
+      const k = el.tagName.toLowerCase() + (el.type ? ':' + el.type : '') + (st ? '.' + st : '');
+      m[k] = (m[k] || 0) + 1;
+    });
+    return { n: els.length, m: m };
+  };
+  const overOf = () => {
+    const out = [];
+    $$('.tk-admin *, .tk-comments *').forEach(el => {
+      if (out.length >= 20) return;
+      if (!el.getClientRects().length) return;
+      const ox = el.scrollWidth > el.clientWidth + 2, oy = el.scrollHeight > el.clientHeight + 2;
+      if (!ox && !oy) return;
+      const cs = getComputedStyle(el);
+      if (cs.overflow === 'visible' && !ox) return;
+      out.push([cl((el.id ? '#' + el.id : el.tagName.toLowerCase()) + '.' + cl(el.className, 26).split(' ').slice(0, 2).join('.'), 40), el.scrollWidth + '/' + el.clientWidth, el.scrollHeight + '/' + el.clientHeight, cs.overflowX + '/' + cs.overflowY]);
+    });
+    return out;
   };
 
-  const json = JSON.stringify(结果, null, 2);
-  try { copy(json); } catch (e) { /* 页面无 copy，用 __cmSave() */ }
+  /* ══ 6. 逐页扫描（四个 tab） ═════════════════════════════════════════════ */
+  const SEL = {
+    管理面板: '.tk-admin', 标签栏: '.tk-tab', 安全警告: '.tk-admin-warn, .tk-admin-security-alert',
+    评论列表: '.tk-admin-comment-list', 评论行: '.tk-admin-comment-item', 行操作组: '.tk-admin-actions',
+    搜索框: '.tk-admin-comment-filter-keyword', 筛选下拉: '.tk-admin-comment-filter-type',
+    配置容器: '.tk-admin-config-groups', 配置分组: '.tk-admin-config-group', 配置行: '.tk-admin-config-item',
+    配置输入: 'input.el-input__inner', 开关: '.el-switch', 下拉: '.el-select',
+    保存钮: '.tk-admin-config-actions', 邮件测试: '.tk-admin-config-email-test',
+    导入块: '.tk-admin-import', 导出块: '.tk-admin-export', 关闭钮: '.tk-admin-close'
+  };
+  const snap = name => {
+    const c = {}; Object.keys(SEL).forEach(k => { const n = $$(SEL[k]).length; if (n) c[k] = n; });
+    const root = $('.tk-admin') || $('#twikoo') || $('#tcomment') || document.body;
+    return { n: name, c: c, ctl: statesOf(), boxes: boxes(), sig: sigOf(root, 200), ov: overOf(), low: contrast(450) };
+  };
 
-  console.group('%c B · 原版 Twikoo 检查 ', 'background:#2f6f4f;color:#fff;padding:2px 6px;border-radius:3px');
-  console.log('引擎 ' + (ver || '?') + ' ｜ 配置 ' + cfgNow.length + '/' + CFG.length + ' ｜ 分组 ' + $$('.tk-admin-config-group', root).length + '/' + GROUPS.length + ' ｜ 缺失 ' + 结果.摘要.缺失 + ' ｜ 异常 ' + 结果.异常.length);
-  console.table(功能); console.table(原版特征);
-  console.table(配置.filter(c => c.存在 === false).map(c => ({ 缺配置键: c.键 })));
-  console.table(字段.filter(f => f.存在 === false).map(f => ({ 缺字段: f.字段 })));
-  console.table(接口); console.table(异常);
-  console.log('JSON → window.__CM_CHECK__ ｜ 下载 → __cmSave() ｜ 对比 → __cmCompare(另一份JSON)');
-  console.groupEnd();
-  return 结果.摘要;
+  R.pages.push(snap('初始页'));
+  const tabs = (() => {
+    const a = $$('.tk-tab .tk-tab-item').filter(el => cl(el.textContent, 10));
+    return a.length ? a : $$('.tk-tab > *').filter(el => cl(el.textContent, 10));
+  })();
+  const guard = e => { const a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (a) e.preventDefault(); };
+  document.addEventListener('click', guard, true);
+  const href0 = location.href;
+  const tabOn = tabs.filter(el => el.classList.contains('tk-active') || el.classList.contains('active'))[0];
+  for (const el of tabs) {
+    try {
+      el.click(); await sleep(420);
+      if (location.href !== href0) { R.err.push(['页面被导航', cl(el.textContent, 8), '已中止']); break; }
+      R.pages.push(snap('tk·' + cl(el.textContent, 8)));
+    } catch (e) { R.err.push(['点不开', cl(el.textContent, 8), String(e).slice(0, 50)]); }
+  }
+  try { if (tabOn) { tabOn.click(); await sleep(320); } } catch (e) { }
+  document.removeEventListener('click', guard, true);
+  if (!tabs.length) R.err.push(['无 tab 可采', '面板未挂载', '未登录或后台未打开']);
+  R.a11y = a11yOf();
+  R.ctrlAll = statesOf();
+
+  /* ══ 7. 事件 ═════════════════════════════════════════════════════════════ */
+  try {
+    const html = await (await fetch(location.href, { cache: 'no-store' })).text();
+    const evt = {};
+    for (const m of html.matchAll(/addEventListener\(\s*['"]([\w:-]+)['"]/g)) evt[m[1]] = (evt[m[1]] || 0) + 1;
+    R.evts = { src: html.length, types: evt, fn: [...html.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\(/g)].length };
+  } catch (e) { R.evts = { err: '读不到自身源码：' + String(e).slice(0, 40) }; }
+
+  /* ══ 8. 契约 ═════════════════════════════════════════════════════════════ */
+  const cands = [...new Set(
+    [...document.scripts].map(s => s.src).filter(u => /twikoo.*\.min\.js/i.test(u))
+      .concat(performance.getEntriesByType('resource').map(e => e.name).filter(n => /twikoo.*\.min\.js/i.test(n)))
+  )];
+  let eng = '', engUrl = '';
+  for (const u of cands) {
+    try { const t = await (await fetch(u)).text(); if (t.length > 20000) { eng = t; engUrl = u; break; } } catch (e) { }
+  }
+  const hasEv = e => QT.some(q => eng.indexOf(q + e + q) >= 0);
+  const keys = [...new Set([...eng.matchAll(/key:["'\x60]([A-Z][A-Z0-9_]{2,})["'\x60]/g)].map(m => m[1]))];
+  const fe = (engUrl.match(/\d+\.\d+\.\d+/) || [])[0] || '';
+
+  let be = '', cfg = null, cmt = null;
+  try { const r = await post('GET_FUNC_VERSION'); be = (r && r.version) || ''; if (r && r.code) R.err.push(['接口', 'GET_FUNC_VERSION', r.message || r.code]); }
+  catch (e) { R.err.push(['接口', 'GET_FUNC_VERSION', String(e).slice(0, 50)]); }
+  try {
+    const r = await post('GET_CONFIG_FOR_ADMIN');
+    if (r && !r.code && r.config) cfg = r.config; else R.err.push(['接口', 'GET_CONFIG_FOR_ADMIN', String((r && (r.message || r.code)) || '空返回')]);
+  } catch (e) { R.err.push(['接口', 'GET_CONFIG_FOR_ADMIN', String(e).slice(0, 50)]); }
+  try {
+    const r = await post('COMMENT_GET_FOR_ADMIN', { per: 1, page: 1, keyword: '', type: '' });
+    if (r && !r.code) cmt = (r.data || [])[0] || null;
+  } catch (e) { R.err.push(['接口', 'COMMENT_GET_FOR_ADMIN', String(e).slice(0, 50)]); }
+
+  const ty = k => { const v = cfg[k]; if (Array.isArray(v)) return 'a' + v.length; if (v === null || v === undefined) return 'z'; return ({ string: 's', number: 'n', boolean: 'b', object: 'o' })[typeof v] || '?'; };
+  const srv = cfg ? Object.keys(cfg) : [];
+  R.ct = {
+    fe: fe, be: be, tk: TK ? 1 : 0, engBytes: eng.length,
+    n: keys.length, srv: cfg ? srv.length : null, keys: keys,
+    ty: cfg ? keys.map(ty).join(',') : '',
+    miss: cfg ? keys.filter(k => !(k in cfg)) : [],
+    extra: srv.filter(k => keys.indexOf(k) < 0),
+    vals: cfg ? keys.filter(k => k in cfg).map(k => [k, cl(JSON.stringify(cfg[k]), 28)]) : []
+  };
+  const FIELD = ['id', 'url', 'nick', 'mail', 'mailMd5', 'link', 'ua', 'ip', 'ipRegion', 'os', 'browser', 'avatar', 'gravatar', 'created', 'updated', 'content', 'isSpam', 'top', 'like', 'dislike', 'pid', 'rid'];
+  R.cmt = cmt ? { n: Object.keys(cmt).length, has: FIELD.filter(f => f in cmt), extra: Object.keys(cmt).filter(k => FIELD.indexOf(k) < 0) } : null;
+  const EV_CRIT = ['GET_CONFIG_FOR_ADMIN', 'SET_CONFIG', 'COMMENT_GET_FOR_ADMIN', 'COMMENT_SET_FOR_ADMIN', 'COMMENT_DELETE_FOR_ADMIN', 'COMMENT_EXPORT_FOR_ADMIN', 'COMMENT_IMPORT_FOR_ADMIN'];
+  const EV_REST = ['GET_CONFIG', 'GET_FUNC_VERSION', 'GET_PASSWORD_STATUS', 'SET_PASSWORD', 'COMMENT_GET', 'COMMENT_SUBMIT', 'COMMENT_LIKE', 'GET_COMMENTS_COUNT', 'GET_RECENT_COMMENTS', 'UPLOAD_IMAGE', 'GET_QQ_NICK', 'COMMENT_DELETE_FOR_USER'];
+  R.ev = eng ? { c: EV_CRIT.filter(e => !hasEv(e)), r: EV_REST.filter(e => !hasEv(e)) } : null;
+
+  /* ══ 9. 诊断 ═════════════════════════════════════════════════════════════ */
+  if (!R.pure) push('高', '基线被污染', R.trace.map(x => x[0] + ':' + x[1]).join(' ') + ' → 此页装了产物壳层，对比含噪声');
+  if (R.grid && !R.grid.ok) push('中', '面板列宽偏离', '左列 ' + R.grid.left + '%（原版 30%）');
+  if (R.css.tokens.idle.length) push('提示', '闲置令牌', R.css.tokens.idle.length + ' 个（主题自带，仅参考）');
+  if (R.css.raw.色值) push('提示', '主题裸色值', R.css.raw.色值 + ' 处 / ' + R.css.raw.色值去重 + ' 个不同值');
+  const lowAll = R.pages.reduce((n, p) => n + p.low.length, 0);
+  if (lowAll) push('中', '对比度不达标', lowAll + ' 处（多页累加，原版自带基线）');
+  const ovAll = R.pages.reduce((n, p) => n + p.ov.length, 0);
+  if (ovAll) push('中', '盒模型溢出', ovAll + ' 处');
+  if (R.env.docOverX > 1) push('中', '页面级横向溢出', R.env.docOverX + 'px');
+  if (R.a11y.noName) push('中', '可聚焦无名称', R.a11y.noName + ' / ' + R.a11y.n);
+  const missPage = [];
+  R.pages.forEach(p => {
+    if (/配置/.test(p.n) && !p.c['配置行']) missPage.push('配置行@' + p.n);
+    if (/评论/.test(p.n) && !p.c['评论列表']) missPage.push('评论列表@' + p.n);
+  });
+  if (missPage.length) push('高', '原版节点缺失', missPage.join(' '));
+  if (!R.pages.some(p => p.c['管理面板'])) push('高', '管理面板未渲染', '未登录或面板未打开 → 逐页数据无效');
+  if (fe && be && fe !== be) push('中', '前后端版本不一致', '前端 ' + fe + ' / 云函数 ' + be);
+  if (R.ev && R.ev.c.length) push('高', '引擎缺关键接口', R.ev.c.join('/'));
+  if (R.ev && R.ev.r.length) push('提示', '引擎缺次要接口', R.ev.r.join('/'));
+  if (!eng) push('提示', '引擎源码不可读', (engUrl || '未找到 twikoo.min.js').slice(0, 70));
+  if (cfg && R.ct.miss.length) push('中', '服务端未存配置键', R.ct.miss.length + ' / ' + keys.length + ' 个（走默认值）');
+  if (R.ct.extra.length) push('中', '契约外配置键', R.ct.extra.join('/'));
+  if (cmt && !('isSpam' in cmt)) push('中', '评论缺 isSpam', '审核/垃圾标记会失效');
+  if (R.err.length) push('中', '采集期报错', R.err.length + ' 条（见 err）');
+
+  /* ══ 10. 输出 ════════════════════════════════════════════════════════════ */
+  window.__CM = R;
+  const short = {
+    s: 'B', at: R.at, env: R.env, pure: R.pure, trace: R.trace, grid: R.grid,
+    css: { sheets: R.css.sheets, tk: R.css.tokens.total, idle: R.css.tokens.idle, 色值: R.css.raw.色值, 色值去重: R.css.raw.色值去重, 尺寸: R.css.raw.非4倍尺寸, 尺寸去重: R.css.raw.尺寸去重 },
+    tabs: R.tkTab.map(x => x.t + (x.on ? '|on' : '')).join(' ; '),
+    pages: R.pages.map(p => ({ n: p.n, c: p.c, sig: p.sig.length, ov: p.ov.length, low: p.low.length, ctl: p.ctl.n, box: p.boxes })),
+    a11y: R.a11y,
+    ct: { fe: R.ct.fe, be: R.ct.be, n: R.ct.n, srv: R.ct.srv, keys: R.ct.keys, ty: R.ct.ty, miss: R.ct.miss, extra: R.ct.extra },
+    cmt: R.cmt, ev: R.ev, diag: R.diag, err: R.err
+  };
+  const line = 'CM-B2|' + JSON.stringify(short) + '|ENDB';
+  window.__cmSave = (n) => {
+    const b = new Blob([JSON.stringify(R)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = n || 'cm-B-full.json'; a.click();
+    return [a.download, b.size];
+  };
+  let ok = 0;
+  try { if (typeof copy === 'function') { copy(line); ok = 1; } } catch (e) { }
+  const sz = window.__cmSave();
+
+  console.log('%cB 全量采集完成 ｜ 前端 ' + (fe || '?') + ' ｜ 云函数 ' + (be || '?') + ' ｜ 基线 ' + (R.pure ? '干净' : '被污染') + ' ｜ 页 ' + R.pages.length + ' ｜ 令牌 ' + R.css.tokens.total + ' ｜ 诊断 ' + R.diag.length, 'color:#06c;font-weight:bold');
+  console.log(ok ? '✓ 摘要已进剪贴板，直接 Ctrl+V' : '↓ 手动复制下一行');
+  console.log(line);
+  console.log('全量 JSON：' + sz[0] + '（' + Math.round(sz[1] / 1024) + ' KB，已下载）｜ 摘要 ' + Math.round(line.length / 1024) + ' KB');
+  if (R.diag.length) console.table(R.diag);
+  return 'B done';
 })()
